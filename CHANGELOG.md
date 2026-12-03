@@ -3,6 +3,37 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
+## v2.0.2
+
+Maintenance release adding workflow-level tests and bundling the test data in the
+backend container. Pipeline behaviour and results are unchanged from v2.0.1.
+
+### Added
+
+- Snakemake dry-run matrix (`tests/test_workflow_dryrun.py`, #8): checks that the
+  workflow builds and schedules the expected rules for every preset with ESV and
+  OTU, every input mode with pooled and unpooled denoising, and RDP/SINTAX with each
+  pseudogene filtering method. Runs in CI with the backend tests.
+- End-to-end test (`tests/test_workflow_e2e.py`, #8): runs the full ESV pipeline on
+  `tests/testing_data` and compares `ESV.table`, `taxonomy.csv` and `results.csv`
+  with expected outputs. Runs as a separate CI job; locally with `make test-e2e`.
+- The backend container image now includes the test data
+  (`/MetaWorks/tests/testing_data`) and `tests/adapters_anchored.fasta`, as the
+  README describes. Test code and expected outputs are not included.
+- `tests/testing_data/README.md` documenting the test data and its source
+  (BioProject PRJNA1201794).
+
+### Known Issues
+
+Found by the new dry-run matrix; fixes are planned for v2.1.0:
+
+- #9: Choosing the OTU workflow in the web UI or API does not enable clustering, so
+  those runs produce ESV results. Workaround: add
+  `{"modules": {"clustering": true}}` to the config overrides.
+- #10: ITS presets (`its`, `its_plants`) fail to build (`AmbiguousRuleException`).
+- #11: OTU runs with `denoising.pool_samples: false` fail (`MissingInputException`).
+- #12: The `16s` preset fails (`builtin_classifier: rdp_train_16s` is rejected).
+
 ## v2.0.1
 
 Patch release fixing pseudogene taxon filtering.

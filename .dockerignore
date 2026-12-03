@@ -5,3 +5,6 @@
 !config
 !environment.yml
 !LICENSE
+# Bundled test data for smoke runs (test code and expected outputs stay out)
+!tests/testing_data
+!tests/adapters_anchored.fasta
