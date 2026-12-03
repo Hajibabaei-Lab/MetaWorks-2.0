@@ -3,6 +3,15 @@ import gzip
 import pytest
 
 
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers", "dryrun: Snakemake dry-run matrix (needs snakemake; deselect with -m 'not dryrun')"
+    )
+    config.addinivalue_line(
+        "markers", "e2e: full pipeline run on tests/testing_data (opt in with METAWORKS_RUN_E2E=1)"
+    )
+
+
 @pytest.fixture
 def sample_fasta_gz(tmp_path):
     p = tmp_path / "test.fasta.gz"

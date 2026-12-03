@@ -55,6 +55,17 @@ cd frontend && npm run build
 
 If a check cannot be run locally, state that in the pull request and explain why.
 
+### Workflow tests
+
+- `tests/test_workflow_dryrun.py` runs `snakemake --dry-run` for every preset, ESV/OTU, each input mode and the classifier/pseudogene combinations, and checks the expected rules are scheduled. It runs as part of `pytest` when Snakemake is installed. Known bugs are listed in `KNOWN_FAILURES` as strict expected failures: when you fix one, remove its entry.
+- `tests/test_workflow_e2e.py` runs the full ESV pipeline on `tests/testing_data` and compares `ESV.table`, `taxonomy.csv` and `results.csv` with `tests/expected/e2e_coi_esv/`. It needs the MetaWorks conda environment and is opt-in:
+
+  ```bash
+  make test-e2e
+  ```
+
+  If your change is meant to alter results, regenerate the expected files with `METAWORKS_UPDATE_EXPECTED=1 make test-e2e`, review the diff, and explain the change in the pull request and `CHANGELOG.md`.
+
 ## Pull Requests
 
 Pull requests should:
