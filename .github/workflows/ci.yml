@@ -37,8 +37,27 @@ jobs:
       - name: Lint
         run: ruff check .
 
-      - name: Test
+      - name: Test (includes the Snakemake dry-run matrix)
         run: PYTHONPATH=$(pwd) pytest -v
+
+  e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -l {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          environment-file: environment.yml
+          activate-environment: MetaWorks
+          auto-activate: false
+          use-only-tar-bz2: false
+          conda-solver: libmamba
+
+      - name: End-to-end pipeline run on tests/testing_data
+        run: METAWORKS_RUN_E2E=1 PYTHONPATH=$(pwd) pytest -v tests/test_workflow_e2e.py
 
   frontend:
     runs-on: ubuntu-latest
