@@ -16,6 +16,16 @@ from .module_registry import (
 from .schemas import ModuleConfig, UserConfig, ValidationError
 
 
+def _explicit_module_toggle(layer: Optional[Dict[str, Any]], module_name: str) -> Optional[bool]:
+    """Return a module toggle a config layer sets explicitly, or None if it doesn't set it."""
+    if not isinstance(layer, dict):
+        return None
+    modules = layer.get("modules")
+    if not isinstance(modules, dict) or module_name not in modules:
+        return None
+    return is_module_enabled({"modules": {module_name: modules[module_name]}}, module_name)
+
+
 @dataclass(frozen=True)
 class ResolvedConfig:
     """Immutable, fully-merged configuration ready for Snakemake or API consumption."""
@@ -224,14 +234,31 @@ class ConfigManager:
         Merge order: Defaults → Profile → User.
         Later layers override earlier ones.
 
+        The workflow decides OTU clustering: ``modules.clustering`` is set to
+        true for "otu" and false for "esv".
+
         Raises:
-            ConfigError: If required configs haven't been loaded
+            ConfigError: If required configs haven't been loaded, the workflow is
+                unknown, or a layer sets ``modules.clustering`` against the workflow
         """
         if self.defaults_config is None:
             raise ConfigError("Defaults config not loaded. Call load_defaults_config() first.")
 
         if not self.module_configs:
             raise ConfigError("Module configs not loaded. Call load_module_configs() first.")
+
+        if workflow not in ("esv", "otu"):
+            raise ConfigError(f"Invalid workflow {workflow!r}: expected 'esv' or 'otu'.")
+
+        wants_clustering = workflow == "otu"
+        for layer_name, layer in (("profile", self.profile_config), ("overrides", self.user_config)):
+            explicit = _explicit_module_toggle(layer, "clustering")
+            if explicit is not None and explicit != wants_clustering:
+                raise ConfigError(
+                    f"modules.clustering is {str(explicit).lower()} in the {layer_name}, "
+                    f"but the workflow is {workflow!r}. Choose the 'otu' workflow for OTU "
+                    "clustering or 'esv' for ESVs, and remove modules.clustering."
+                )
 
         merged = dict(self.defaults_config)
 
@@ -241,6 +268,11 @@ class ConfigManager:
 
         if self.user_config:
             merged = merge_configs(merged, self.user_config)
+
+        # Copy before writing so the loaded defaults are never modified.
+        modules = dict(merged.get("modules") or {})
+        modules["clustering"] = wants_clustering
+        merged["modules"] = modules
 
         if "pipeline" not in merged:
             merged["pipeline"] = {}

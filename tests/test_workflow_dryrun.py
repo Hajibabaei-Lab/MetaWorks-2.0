@@ -49,19 +49,13 @@ _ITSX_AMBIGUOUS = (
 )
 _16S_BUILTIN = "16S preset: builtin_classifier 'rdp_train_16s' is rejected by rdp_options - #12"
 _OTU_UNPOOLED = "OTU with pool_samples: false: create_OTU_table needs cat.fasta.gz (MissingInputException) - #11"
-_OTU_IGNORED = (
-    "workflow='otu' only sets pipeline.name; clustering stays off unless "
-    "modules.clustering is set, so OTU runs produce ESV results - #9"
-)
-
 KNOWN_FAILURES: Dict[str, str] = {
-    **{f"{preset}-otu": _OTU_IGNORED for preset in PRESETS},
     "its-esv": _ITSX_AMBIGUOUS,
-    "its-otu": f"{_ITSX_AMBIGUOUS}; {_OTU_IGNORED}",
+    "its-otu": _ITSX_AMBIGUOUS,
     "its_plants-esv": _ITSX_AMBIGUOUS,
-    "its_plants-otu": f"{_ITSX_AMBIGUOUS}; {_OTU_IGNORED}",
+    "its_plants-otu": _ITSX_AMBIGUOUS,
     "16s-esv": _16S_BUILTIN,
-    "16s-otu": f"{_16S_BUILTIN}; {_OTU_IGNORED}",
+    "16s-otu": _16S_BUILTIN,
     **{f"{mode}-unpooled-otu": _OTU_UNPOOLED
        for mode in ("paired-file", "paired-csv", "single-F", "single-R")},
 }
