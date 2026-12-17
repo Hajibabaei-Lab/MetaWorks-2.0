@@ -146,7 +146,9 @@ if pseudogene_enabled:
             f"Invalid pseudogene_filtering.method: {PSEUDOGENE_CONFIG.get('method')!r}. "
             "Expected 'hmm' or 'orf'."
         )
-else:
+elif not is_module_enabled(config, "itsx_extraction"):
+    # Neither pseudogene filtering nor ITSx: pass taxonomy and ESV table through
+    # unfiltered. With ITSx on, results.smk produces the ITSx-filtered versions (#10).
     rule copy_unfiltered_taxonomy:
         input:
             rdp = config["pipeline"]["output_dir"] + "/rdp.out.tmp",

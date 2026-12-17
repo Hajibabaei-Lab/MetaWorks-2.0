@@ -43,17 +43,9 @@ pytestmark = [
 # Known failures (remove the entry when the bug is fixed)
 # ---------------------------------------------------------------------------
 
-_ITSX_AMBIGUOUS = (
-    "ITSx: copy_unfiltered_taxonomy and filter_itsx_taxonomy both produce "
-    "taxonomy.csv (AmbiguousRuleException) - #10"
-)
 _16S_BUILTIN = "16S preset: builtin_classifier 'rdp_train_16s' is rejected by rdp_options - #12"
 _OTU_UNPOOLED = "OTU with pool_samples: false: create_OTU_table needs cat.fasta.gz (MissingInputException) - #11"
 KNOWN_FAILURES: Dict[str, str] = {
-    "its-esv": _ITSX_AMBIGUOUS,
-    "its-otu": _ITSX_AMBIGUOUS,
-    "its_plants-esv": _ITSX_AMBIGUOUS,
-    "its_plants-otu": _ITSX_AMBIGUOUS,
     "16s-esv": _16S_BUILTIN,
     "16s-otu": _16S_BUILTIN,
     **{f"{mode}-unpooled-otu": _OTU_UNPOOLED
@@ -210,6 +202,10 @@ def test_preset_workflow_builds(workdir, profile, workflow):
     config = render_config(workdir, profile, workflow)
     expect = ["otu_clustering"] if workflow == "otu" else []
     forbid = [] if workflow == "otu" else ["otu_clustering"]
+    if config.get("modules", {}).get("itsx_extraction"):
+        # ITSx runs must produce the ITSx-filtered tables, not the unfiltered copies (#10).
+        expect += ["itsx_extract", "filter_itsx_taxonomy", "filter_itsx_esv_table"]
+        forbid += ["copy_unfiltered_taxonomy", "copy_unfiltered_esv_table"]
     assert_dry_run_ok(dry_run(workdir, config), expect_rules=expect, forbid_rules=forbid)
 
 
