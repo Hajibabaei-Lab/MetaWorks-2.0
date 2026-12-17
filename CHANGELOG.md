@@ -13,6 +13,11 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   **OTU runs submitted that way with v2.0.0–v2.0.2 contain ESV results and should
   be rerun.** Runs that set `modules.clustering: true` themselves, and direct
   Snakemake runs, are not affected.
+- ITS presets (`its`, `its_plants`) build again (#10). With ITSx on and pseudogene
+  filtering off, two rules produced `taxonomy.csv` and `ESV.table` and Snakemake
+  stopped with `AmbiguousRuleException`. The unfiltered pass-through rules are now
+  defined only when neither ITSx nor pseudogene filtering is active, so ITS runs
+  write the ITSx-filtered `ESV.table` and `taxonomy.csv`.
 
 ### Changed
 
