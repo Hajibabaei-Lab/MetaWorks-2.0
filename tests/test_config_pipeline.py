@@ -158,6 +158,64 @@ class TestConfigManagerMergeReturnsResolved:
         assert resolved.merged["pipeline"]["output_dir"] == "OTU_results"
 
 
+class TestWorkflowControlsClustering:
+    """Issue #9: the workflow choice must switch OTU clustering on or off."""
+
+    @staticmethod
+    def _merge(workflow, profile="coi", overrides=None):
+        return ConfigManager.load_from_dict(
+            profile=profile,
+            workflow=workflow,
+            user_overrides=overrides,
+            repo_root=str(REPO_ROOT),
+        ).merged
+
+    def test_otu_workflow_enables_clustering(self):
+        merged = self._merge("otu")
+        assert merged["modules"]["clustering"] is True
+        assert clustering_enabled(merged)
+
+    def test_esv_workflow_disables_clustering(self):
+        merged = self._merge("esv")
+        assert merged["modules"]["clustering"] is False
+        assert not clustering_enabled(merged)
+
+    @pytest.mark.parametrize(
+        "profile",
+        sorted(p.stem for p in (REPO_ROOT / "config" / "presets").glob("*.yaml")),
+    )
+    def test_otu_enables_clustering_for_every_preset(self, profile):
+        assert clustering_enabled(self._merge("otu", profile=profile))
+
+    def test_matching_override_is_accepted(self):
+        merged = self._merge("otu", overrides={"modules": {"clustering": True}})
+        assert merged["modules"]["clustering"] is True
+
+    @pytest.mark.parametrize(
+        "workflow,value",
+        [("otu", False), ("esv", True), ("esv", "yes"), ("otu", "false")],
+    )
+    def test_conflicting_override_raises(self, workflow, value):
+        with pytest.raises(ConfigError, match="modules.clustering .* in the overrides"):
+            self._merge(workflow, overrides={"modules": {"clustering": value}})
+
+    def test_other_module_overrides_are_kept(self):
+        merged = self._merge("otu", overrides={"modules": {"stats": False}})
+        assert merged["modules"]["stats"] is False
+        assert merged["modules"]["clustering"] is True
+
+    def test_unknown_workflow_raises(self):
+        with pytest.raises(ConfigError, match="Invalid workflow 'bogus'"):
+            self._merge("bogus")
+
+    def test_defaults_are_not_modified(self):
+        manager = _make_manager()
+        manager.load_defaults_config()
+        manager.load_module_configs()
+        manager.merge(workflow="otu")
+        assert manager.defaults_config["modules"]["clustering"] is False
+
+
 class TestConfigManagerLoadReturnsResolved:
     def test_load_returns_resolved(self):
         resolved = ConfigManager.load(profile="coi", repo_root=str(REPO_ROOT))

@@ -3,6 +3,24 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
+## Unreleased
+
+### Fixed
+
+- Choosing the OTU workflow now enables OTU clustering (#9). Before this fix, the
+  workflow choice only set `pipeline.name`, so OTU runs submitted through the web
+  UI or API produced ESV results unless `modules.clustering: true` was also set.
+  **OTU runs submitted that way with v2.0.0–v2.0.2 contain ESV results and should
+  be rerun.** Runs that set `modules.clustering: true` themselves, and direct
+  Snakemake runs, are not affected.
+
+### Changed
+
+- `modules.clustering` now follows the workflow: true for `otu`, false for `esv`.
+  Setting it to the opposite of the chosen workflow in a preset or in overrides is
+  rejected with an error instead of being silently applied.
+- An unknown workflow name is rejected instead of silently running ESV.
+
 ## v2.0.2
 
 Maintenance release adding workflow-level tests and bundling the test data in the
