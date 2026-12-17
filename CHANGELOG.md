@@ -25,6 +25,11 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   Setting it to the opposite of the chosen workflow in a preset or in overrides is
   rejected with an error instead of being silently applied.
 - An unknown workflow name is rejected instead of silently running ESV.
+- ITSx extraction combined with OTU clustering is now rejected with an error
+  (#17). It used to run but produce empty `taxonomy.csv`, `ESV.table` and
+  `results.csv`, because ITSx output uses ESV (`Zotu`) IDs while OTU
+  classification and tables use `Otu` IDs. Use the ESV workflow for ITS markers.
+  The check applies to the web UI/API and to direct Snakemake runs.
 
 ## v2.0.2
 

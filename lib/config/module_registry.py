@@ -588,9 +588,21 @@ def should_include_module(config: Dict[str, Any], module_name: str) -> bool:
     raise ValueError(f"Unknown module activation mode for {canonical_name}: {activation!r}")
 
 
+def unsupported_module_combinations(config: Dict[str, Any]) -> list[str]:
+    """Return errors for module combinations the workflow can't run correctly yet."""
+    errors: list[str] = []
+    if is_module_enabled(config, "itsx_extraction") and clustering_enabled(config):
+        errors.append(
+            "ITSx extraction can't be combined with OTU clustering yet: ITSx output uses "
+            "ESV (Zotu) IDs while OTU classification and tables use Otu IDs, so results "
+            "would be empty (#17). Use the ESV workflow for ITS markers."
+        )
+    return errors
+
+
 def validate_module_selection(config: Dict[str, Any]) -> list[str]:
     """Validate enabled user-facing modules against registry dependencies."""
-    errors: list[str] = []
+    errors: list[str] = unsupported_module_combinations(config)
 
     for module_name, entry in MODULE_REGISTRY.items():
         if entry.get("internal", False):
