@@ -12,6 +12,7 @@ from .module_registry import (
     is_module_enabled,
     load_module_registry,
     normalize_module_name,
+    unsupported_module_combinations,
 )
 from .schemas import ModuleConfig, UserConfig, ValidationError
 
@@ -273,6 +274,10 @@ class ConfigManager:
         modules = dict(merged.get("modules") or {})
         modules["clustering"] = wants_clustering
         merged["modules"] = modules
+
+        unsupported = unsupported_module_combinations(merged)
+        if unsupported:
+            raise ConfigError(" ".join(unsupported))
 
         if "pipeline" not in merged:
             merged["pipeline"] = {}

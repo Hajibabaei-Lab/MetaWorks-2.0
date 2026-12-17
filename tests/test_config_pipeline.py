@@ -2,12 +2,15 @@ import importlib
 from pathlib import Path
 
 import pytest
+import yaml
 
 from lib.config.config_manager import ConfigManager, ResolvedConfig
 from lib.config.loader import ConfigError
 from lib.config.module_registry import (
     clustering_enabled,
     is_module_enabled,
+    unsupported_module_combinations,
+    validate_module_selection,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -182,9 +185,14 @@ class TestWorkflowControlsClustering:
 
     @pytest.mark.parametrize(
         "profile",
-        sorted(p.stem for p in (REPO_ROOT / "config" / "presets").glob("*.yaml")),
+        sorted(
+            p.stem
+            for p in (REPO_ROOT / "config" / "presets").glob("*.yaml")
+            # ITSx presets reject the OTU workflow (#17); see TestITSxWithOTURejected.
+            if not (yaml.safe_load(p.read_text()) or {}).get("modules", {}).get("itsx_extraction")
+        ),
     )
-    def test_otu_enables_clustering_for_every_preset(self, profile):
+    def test_otu_enables_clustering_for_every_non_itsx_preset(self, profile):
         assert clustering_enabled(self._merge("otu", profile=profile))
 
     def test_matching_override_is_accepted(self):
@@ -214,6 +222,46 @@ class TestWorkflowControlsClustering:
         manager.load_module_configs()
         manager.merge(workflow="otu")
         assert manager.defaults_config["modules"]["clustering"] is False
+
+
+class TestITSxWithOTURejected:
+    """Issue #17: ITSx + OTU clustering would give empty results, so it is rejected."""
+
+    def test_its_preset_with_otu_raises(self):
+        for profile in ("its", "its_plants"):
+            with pytest.raises(ConfigError, match="#17"):
+                ConfigManager.load_from_dict(
+                    profile=profile, workflow="otu", repo_root=str(REPO_ROOT)
+                )
+
+    def test_its_preset_with_esv_is_accepted(self):
+        merged = ConfigManager.load_from_dict(
+            profile="its", workflow="esv", repo_root=str(REPO_ROOT)
+        ).merged
+        assert merged["modules"]["itsx_extraction"] is True
+        assert merged["modules"]["clustering"] is False
+
+    def test_itsx_override_with_otu_raises(self):
+        with pytest.raises(ConfigError, match="#17"):
+            ConfigManager.load_from_dict(
+                profile="coi",
+                workflow="otu",
+                user_overrides={"modules": {"itsx_extraction": True}},
+                repo_root=str(REPO_ROOT),
+            )
+
+    def test_helper_flags_only_the_combination(self):
+        assert unsupported_module_combinations(
+            {"modules": {"itsx_extraction": True, "clustering": True}}
+        )
+        assert not unsupported_module_combinations({"modules": {"itsx_extraction": True}})
+        assert not unsupported_module_combinations({"modules": {"clustering": True}})
+
+    def test_validate_module_selection_reports_it(self):
+        errors = validate_module_selection(
+            {"modules": {"denoising": True, "itsx_extraction": True, "clustering": True}}
+        )
+        assert any("#17" in error for error in errors)
 
 
 class TestConfigManagerLoadReturnsResolved:

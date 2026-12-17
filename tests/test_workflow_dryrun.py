@@ -24,10 +24,15 @@ import pytest
 import yaml
 
 from lib.config.config_manager import ConfigManager
-from lib.config.loader import merge_configs
+from lib.config.loader import ConfigError, merge_configs
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PRESETS = sorted(p.stem for p in (REPO_ROOT / "config" / "presets").glob("*.yaml"))
+ITSX_PRESETS = {
+    p.stem
+    for p in (REPO_ROOT / "config" / "presets").glob("*.yaml")
+    if (yaml.safe_load(p.read_text()) or {}).get("modules", {}).get("itsx_extraction")
+}
 SAMPLES = ("SampleA", "SampleB")
 
 pytestmark = [
@@ -199,6 +204,11 @@ PRESET_CASES = [
 
 @pytest.mark.parametrize("profile,workflow", PRESET_CASES)
 def test_preset_workflow_builds(workdir, profile, workflow):
+    if workflow == "otu" and profile in ITSX_PRESETS:
+        # ITSx + OTU clustering would produce empty results, so it is rejected (#17).
+        with pytest.raises(ConfigError, match="#17"):
+            render_config(workdir, profile, workflow)
+        return
     config = render_config(workdir, profile, workflow)
     expect = ["otu_clustering"] if workflow == "otu" else []
     forbid = [] if workflow == "otu" else ["otu_clustering"]
@@ -268,3 +278,13 @@ def test_engine_and_pseudogene_build(workdir, engine, method):
     config = render_config(workdir, "coi", "esv", overrides)
     expect = ["hmmscan"] if method == "hmm" else []
     assert_dry_run_ok(dry_run(workdir, config), expect_rules=expect)
+
+
+def test_snakefile_rejects_itsx_with_clustering(workdir):
+    """Direct Snakemake runs bypass ConfigManager, so the Snakefile must reject it too (#17)."""
+    config = render_config(workdir, "its", "esv")
+    config["modules"]["clustering"] = True
+    result = dry_run(workdir, config)
+    output = result.stdout + result.stderr
+    assert result.returncode != 0, "Snakefile accepted ITSx with OTU clustering"
+    assert "#17" in output, output[-2000:]
