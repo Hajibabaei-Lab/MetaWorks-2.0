@@ -3,7 +3,14 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
-## Unreleased
+## v2.1.0
+
+Bug-fix release. It fixes every problem found by the workflow dry-run matrix added
+in v2.0.2, and rejects configurations that used to run but give wrong or empty
+results.
+
+**Action needed:** OTU runs submitted through the web UI or API with v2.0.0–v2.0.2
+contain ESV results (#9) and should be rerun.
 
 ### Fixed
 
