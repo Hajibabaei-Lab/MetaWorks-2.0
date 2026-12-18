@@ -588,9 +588,23 @@ def should_include_module(config: Dict[str, Any], module_name: str) -> bool:
     raise ValueError(f"Unknown module activation mode for {canonical_name}: {activation!r}")
 
 
+# Protein-coding markers that pseudogene filtering (ORF/HMM) supports. Must match the
+# keys of MARKER_TO_CONDITION_PSEUDOGENE in workflow/scripts/marker_defs.py (tested).
+PSEUDOGENE_MARKERS = frozenset({"COI", "rbcL_eukaryota", "rbcL_landPlant", "rbcL_diatom"})
+
+
 def unsupported_module_combinations(config: Dict[str, Any]) -> list[str]:
     """Return errors for module combinations the workflow can't run correctly yet."""
     errors: list[str] = []
+    if is_module_enabled(config, "pseudogene_filtering"):
+        classification = config.get("classification", {})
+        marker = classification.get("marker", "COI") if isinstance(classification, dict) else "COI"
+        if marker not in PSEUDOGENE_MARKERS:
+            errors.append(
+                f"Pseudogene filtering needs a protein-coding marker ({', '.join(sorted(PSEUDOGENE_MARKERS))}); "
+                f"marker {marker!r} is not one, so ORF/HMM filtering does not apply (#12). "
+                "Set modules.pseudogene_filtering to false."
+            )
     if is_module_enabled(config, "itsx_extraction") and clustering_enabled(config):
         errors.append(
             "ITSx extraction can't be combined with OTU clustering yet: ITSx output uses "

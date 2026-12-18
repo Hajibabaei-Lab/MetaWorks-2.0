@@ -172,6 +172,10 @@ classification:
 
 Note the correct nested paths: `classification.rdp.use_custom_classifier` (not `classification.use_custom_classifier`).
 
+With `use_custom_classifier: false`, `builtin_classifier` selects one of RDP classifier 2.14's built-in models: `16srrna`, `fungallsu`, `fungalits_unite` or `fungalits_warcup`.
+
+**Pseudogene filtering** (`modules.pseudogene_filtering`) only applies to protein-coding markers: `COI`, `rbcL_eukaryota`, `rbcL_landPlant` and `rbcL_diatom`. Enabling it for any other marker is rejected. If `taxon1`/`taxon2` match no classified sequence, the run stops with an error instead of producing empty results.
+
 **Engine selection** (one per run, set via `modules.classification_engine`):
 - `"rdp"` — RDP Classifier (default)
 - `"sintax"` — VSEARCH SINTAX with output converted to RDP-like table

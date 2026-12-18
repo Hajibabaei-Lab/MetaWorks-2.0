@@ -27,6 +27,16 @@ if pseudogene_enabled:
     # Taxon Subsetting
     ############################
 
+    # An empty subset means taxon1/taxon2 matched nothing (usually names that don't
+    # occur in the classifier's taxonomy). Fail with a clear message instead of
+    # producing empty results (#12). Config values are not echoed into the shell.
+    EMPTY_TAXON_SUBSET_CHECK = (
+        "; if [ ! -s \"{output}\" ]; then "
+        "echo \"ERROR: the pseudogene taxon filter matched no classified sequences in {input}. "
+        "Check that pseudogene_filtering.taxon1 (and taxon2) use names from your "
+        "classifier's taxonomy.\" | tee -a \"{log}\" >&2; exit 1; fi"
+    )
+
     if PSEUDOGENE_CONFIG.get("grep_type", 1) == 1:
         rule subset_taxonomy_by_taxon1:
             input: config["pipeline"]["output_dir"] + "/rdp.out.tmp"
@@ -36,6 +46,7 @@ if pseudogene_enabled:
             log: config["pipeline"]["output_dir"] + "/logs/pseudogene/taxon_subset.log"
             shell:
                 "set -euo pipefail; set +o pipefail; grep {params.taxon1} {input} | awk '{{print $1}}' > \"{output}\" || true"
+                + EMPTY_TAXON_SUBSET_CHECK
     else:
         rule subset_taxonomy_by_taxon1_and_taxon2:
             input: config["pipeline"]["output_dir"] + "/rdp.out.tmp"
@@ -46,6 +57,7 @@ if pseudogene_enabled:
             log: config["pipeline"]["output_dir"] + "/logs/pseudogene/taxon_subset.log"
             shell:
                 "set -euo pipefail; set +o pipefail; grep {params.taxon1} {input} | grep {params.taxon2} | awk '{{print $1}}' > \"{output}\" || true"
+                + EMPTY_TAXON_SUBSET_CHECK
 
     rule subset_ESV_sequences_by_taxon:
         input:

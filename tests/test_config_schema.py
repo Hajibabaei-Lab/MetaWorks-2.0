@@ -292,13 +292,13 @@ class TestSchemaProfileMerge:
         marker_field = classification["fields"]["marker"]
         assert marker_field["default"] == "16S"
 
-    def test_schema_profile_merge_16s_genetic_code(self):
+    def test_schema_profile_merge_genetic_code(self):
         defaults = _load_defaults()
-        profile_16s = _load_profile("16s")
-        schema = build_config_schema(defaults, profile_16s, "16s")
+        profile = _load_profile("coi_vertebrate")
+        schema = build_config_schema(defaults, profile, "coi_vertebrate")
 
         pg = schema["sections"]["pseudogene_filtering"]
-        assert pg["fields"]["genetic_code"]["default"] == 11
+        assert pg["fields"]["genetic_code"]["default"] == 2
 
     def test_schema_profile_merge_16s_builtin_classifier(self):
         defaults = _load_defaults()
@@ -306,15 +306,20 @@ class TestSchemaProfileMerge:
         schema = build_config_schema(defaults, profile_16s, "16s")
 
         rdp = schema["sections"]["classification"]["fields"]["rdp"]
-        assert rdp["fields"]["builtin_classifier"]["default"] == "rdp_train_16s"
+        assert rdp["fields"]["builtin_classifier"]["default"] == "16srrna"
 
-    def test_schema_profile_merge_16s_method(self):
+    def test_schema_profile_merge_pseudogene_method(self):
         defaults = _load_defaults()
-        profile_16s = _load_profile("16s")
-        schema = build_config_schema(defaults, profile_16s, "16s")
+        profile = _load_profile("rbcl")
+        schema = build_config_schema(defaults, profile, "rbcl")
 
         pg = schema["sections"]["pseudogene_filtering"]
         assert pg["fields"]["method"]["default"] == "orf"
+
+    def test_rrna_presets_do_not_configure_pseudogene_filtering(self):
+        # 12S and 16S are rRNA genes; ORF/HMM pseudogene filtering doesn't apply (#12).
+        for name in ("12s", "16s"):
+            assert "pseudogene_filtering" not in _load_profile(name)
 
     def test_schema_profile_merge_coi_classifier_path(self):
         defaults = _load_defaults()

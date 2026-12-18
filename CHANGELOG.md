@@ -23,6 +23,16 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   only pooled denoising produced, so these runs stopped with
   `MissingInputException`. The file is now built from the per-sample reads in that
   mode, so the OTU table is made the same way in both modes.
+- The `16s` preset runs (#12). It named a built-in RDP classifier that doesn't
+  exist (`rdp_train_16s`); it now uses RDP's built-in `16srrna` model, which is
+  also accepted as `classification.rdp.builtin_classifier`.
+- rbcL presets (`rbcl`, `rbcl_diatom`, `rbcl_landplant`) no longer return empty
+  results (#12). They enabled pseudogene filtering but inherited
+  `taxon1: "-e Arthropoda"`, which matches no rbcL sequence. Pseudogene filtering
+  is now off in these presets until `taxon1` is set for the classifier's taxonomy.
+- When the pseudogene taxon filter (`taxon1`/`taxon2`) matches no classified
+  sequence, the run now stops with a clear error instead of continuing with empty
+  results (#12).
 
 ### Changed
 
@@ -35,6 +45,9 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   `results.csv`, because ITSx output uses ESV (`Zotu`) IDs while OTU
   classification and tables use `Otu` IDs. Use the ESV workflow for ITS markers.
   The check applies to the web UI/API and to direct Snakemake runs.
+- Pseudogene filtering is rejected for markers that aren't protein-coding (#12). It
+  applies only to `COI` and the rbcL markers. The `12s` and `16s` presets no longer
+  include pseudogene settings, since 12S and 16S are rRNA genes.
 
 ## v2.0.2
 

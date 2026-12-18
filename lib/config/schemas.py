@@ -201,7 +201,8 @@ class ClassificationConfig(BaseModel):
     def validate_builtin_classifier(cls, v):
         if v is None:
             return v
-        allowed = ["fungallsu", "fungalits_unite", "fungalits_warcup"]
+        # RDP classifier 2.14 built-in models (rdp_classifier -g)
+        allowed = ["16srrna", "fungallsu", "fungalits_unite", "fungalits_warcup"]
         if v not in allowed:
             raise ValueError(f"builtin_classifier must be one of {allowed}")
         return v
