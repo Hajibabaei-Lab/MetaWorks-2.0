@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Hajibabaei-Lab/MetaWorks-2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/Hajibabaei-Lab/MetaWorks-2.0/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/Hajibabaei-Lab/MetaWorks-2.0)
+[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)](https://github.com/Hajibabaei-Lab/MetaWorks-2.0)
 
 MetaWorks 2.0 is a modular, API-backed, web-operable metabarcoding platform for ESV and OTU workflows. It updates the original MetaWorks Snakemake pipeline for current research use by adding validated configuration profiles, reusable rule modules, a FastAPI control node, a Vue 3 web interface, and single-node container-oriented deployment.
 
@@ -167,7 +167,9 @@ MetaWorks 2.0 is released under the GNU General Public License v3.0. See [LICENS
 
 If you use MetaWorks 2.0 in research, cite the archived software release:
 
-Song, Y., & Hajibabaei, M. (2026). MetaWorks 2.0 (Version v2.0.0). Zenodo. https://doi.org/10.5281/zenodo.22210765
+Song, Y., & Hajibabaei, M. (2026). MetaWorks 2.0. Zenodo. https://doi.org/10.5281/zenodo.22210764
+
+This DOI always resolves to the latest release. To cite the exact version you used, take its version DOI from the Zenodo record.
 
 Citation metadata is also available in [CITATION.cff](CITATION.cff). Please also cite the MetaWorks paper:
 
