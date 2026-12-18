@@ -48,11 +48,8 @@ pytestmark = [
 # Known failures (remove the entry when the bug is fixed)
 # ---------------------------------------------------------------------------
 
-_16S_BUILTIN = "16S preset: builtin_classifier 'rdp_train_16s' is rejected by rdp_options - #12"
-KNOWN_FAILURES: Dict[str, str] = {
-    "16s-esv": _16S_BUILTIN,
-    "16s-otu": _16S_BUILTIN,
-}
+# Add an entry (case id -> "reason - #issue") when a known bug breaks a case.
+KNOWN_FAILURES: Dict[str, str] = {}
 
 
 def _case(case_id: str, *values: Any):
@@ -288,3 +285,66 @@ def test_snakefile_rejects_itsx_with_clustering(workdir):
     output = result.stdout + result.stderr
     assert result.returncode != 0, "Snakefile accepted ITSx with OTU clustering"
     assert "#17" in output, output[-2000:]
+
+
+@pytest.mark.parametrize("profile", ["rbcl", "rbcl_diatom", "rbcl_landplant"])
+def test_rbcl_presets_build_with_pseudogene_filtering_enabled(workdir, profile):
+    config = render_config(
+        workdir, profile, "esv",
+        {"modules": {"pseudogene_filtering": True},
+         "pseudogene_filtering": {"taxon1": "-e Bacillariophyta"}},
+    )
+    assert_dry_run_ok(
+        dry_run(workdir, config),
+        expect_rules=["subset_taxonomy_by_taxon1", "get_orfs_nt", "get_longest_orfs"],
+    )
+
+
+def _run_taxon_subset(workdir, rdp_rows):
+    """Run only the taxon-subset rule on a hand-written rdp.out.tmp (taxon1 = -e Arthropoda)."""
+    config = render_config(
+        workdir, "coi", "esv",
+        {"modules": {"pseudogene_filtering": True},
+         "pseudogene_filtering": {"method": "orf", "grep_type": 1, "taxon1": "-e Arthropoda"}},
+    )
+    results = workdir / "results"
+    results.mkdir()
+    (results / "rdp.out.tmp").write_text("".join(rdp_rows))
+    config_path = workdir / "run_config.yaml"
+    config_path.write_text(yaml.safe_dump(config, sort_keys=False))
+    # The target goes first: --allowed-rules takes several values and would swallow it.
+    command = [
+        sys.executable, "-m", "snakemake", "results/taxon.zotus",
+        "--snakefile", str(REPO_ROOT / "workflow" / "Snakefile"),
+        "--configfile", str(config_path),
+        "--directory", str(workdir),
+        "--cores", "1",
+        "--allowed-rules", "subset_taxonomy_by_taxon1",
+    ]
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(REPO_ROOT), env.get("PYTHONPATH")]))
+    result = subprocess.run(command, capture_output=True, text=True, env=env, timeout=300)
+    return result, results
+
+
+def test_empty_taxon_subset_fails_with_clear_message(workdir):
+    """When taxon1 matches nothing, the subset rule must fail loudly, not continue (#12)."""
+    result, results = _run_taxon_subset(workdir, [
+        "Zotu1\t\tRoot\trootrank\t1.0\tPlantae\tkingdom\t1.0\n",
+        "Zotu2\t\tRoot\trootrank\t1.0\tFungi\tkingdom\t1.0\n",
+    ])
+    output = result.stdout + result.stderr
+    assert result.returncode != 0, f"empty taxon subset did not fail:\n{output[-3000:]}"
+    assert "pseudogene taxon filter matched no classified sequences" in output, output[-3000:]
+    assert not (results / "taxon.zotus").exists()
+    log = results / "logs" / "pseudogene" / "taxon_subset.log"
+    assert log.is_file() and "matched no classified sequences" in log.read_text()
+
+
+def test_matching_taxon_subset_still_succeeds(workdir):
+    result, results = _run_taxon_subset(workdir, [
+        "Zotu1\t\tRoot\trootrank\t1.0\tAnimalia\tkingdom\t1.0\tArthropoda\tphylum\t0.99\n",
+        "Zotu2\t\tRoot\trootrank\t1.0\tFungi\tkingdom\t1.0\n",
+    ])
+    assert result.returncode == 0, (result.stdout + result.stderr)[-3000:]
+    assert (results / "taxon.zotus").read_text().split() == ["Zotu1"]

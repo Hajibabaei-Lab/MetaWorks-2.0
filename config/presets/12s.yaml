@@ -14,7 +14,4 @@ classification:
     use_custom_classifier: true
     classifier_path: "runtime/classifiers/12S.properties"
 
-# Pseudogene filtering for 12S vertebrates
-pseudogene_filtering:
-  method: "orf"
-  genetic_code: 2  # Vertebrate mitochondrial
+# No pseudogene filtering: 12S is an rRNA gene, so ORF/HMM-based filtering does not apply.

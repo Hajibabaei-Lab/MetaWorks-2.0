@@ -9,6 +9,7 @@ from lib.config.loader import ConfigError
 from lib.config.module_registry import (
     clustering_enabled,
     is_module_enabled,
+    PSEUDOGENE_MARKERS,
     unsupported_module_combinations,
     validate_module_selection,
 )
@@ -262,6 +263,56 @@ class TestITSxWithOTURejected:
             {"modules": {"denoising": True, "itsx_extraction": True, "clustering": True}}
         )
         assert any("#17" in error for error in errors)
+
+
+class TestPseudogeneNeedsProteinCodingMarker:
+    """Issue #12: ORF/HMM pseudogene filtering only applies to protein-coding markers."""
+
+    def test_marker_list_matches_marker_defs(self):
+        import sys
+
+        sys.path.insert(0, str(REPO_ROOT / "workflow" / "scripts"))
+        try:
+            marker_defs = importlib.import_module("marker_defs")
+        finally:
+            sys.path.pop(0)
+        assert PSEUDOGENE_MARKERS == set(marker_defs.MARKER_TO_CONDITION_PSEUDOGENE)
+
+    @pytest.mark.parametrize("profile", ["12s", "16s", "18s", "28s"])
+    def test_rrna_marker_with_pseudogene_filtering_raises(self, profile):
+        with pytest.raises(ConfigError, match="protein-coding marker"):
+            ConfigManager.load_from_dict(
+                profile=profile,
+                workflow="esv",
+                user_overrides={"modules": {"pseudogene_filtering": True}},
+                repo_root=str(REPO_ROOT),
+            )
+
+    @pytest.mark.parametrize("profile", ["coi", "rbcl", "rbcl_diatom", "rbcl_landplant"])
+    def test_protein_coding_marker_with_pseudogene_filtering_is_accepted(self, profile):
+        merged = ConfigManager.load_from_dict(
+            profile=profile,
+            workflow="esv",
+            user_overrides={"modules": {"pseudogene_filtering": True}},
+            repo_root=str(REPO_ROOT),
+        ).merged
+        assert merged["modules"]["pseudogene_filtering"] is True
+
+    def test_helper_reports_non_coding_marker(self):
+        errors = unsupported_module_combinations(
+            {"modules": {"pseudogene_filtering": True}, "classification": {"marker": "16S"}}
+        )
+        assert any("#12" in error for error in errors)
+        assert not unsupported_module_combinations(
+            {"modules": {"pseudogene_filtering": False}, "classification": {"marker": "16S"}}
+        )
+
+    @pytest.mark.parametrize("profile", ["rbcl", "rbcl_diatom", "rbcl_landplant"])
+    def test_rbcl_presets_leave_pseudogene_filtering_off(self, profile):
+        merged = ConfigManager.load_from_dict(
+            profile=profile, workflow="esv", repo_root=str(REPO_ROOT)
+        ).merged
+        assert merged["modules"]["pseudogene_filtering"] is False
 
 
 class TestConfigManagerLoadReturnsResolved:

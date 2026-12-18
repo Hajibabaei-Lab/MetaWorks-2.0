@@ -58,7 +58,7 @@ def rdp_options(config):
             )
         return f"-t {classifier_path}"
     else:
-        if builtin_classifier in ("fungallsu", "fungalits_unite", "fungalits_warcup"):
+        if builtin_classifier in ("16srrna", "fungallsu", "fungalits_unite", "fungalits_warcup"):
             return f"-g {builtin_classifier}"
         else:
             raise ValueError(f"Unknown builtin_classifier: {builtin_classifier}")

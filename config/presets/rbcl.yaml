@@ -1,16 +1,18 @@
 # rbcL Eukaryota Profile
 # For broad photosynthetic eukaryote analysis using rbcL gene
 # Requires a custom-trained RDP classifier
-# Pseudogene filtering enabled (protein-coding gene)
+# Pseudogene filtering available (protein-coding gene); enable it after setting taxon1
 
 profile:
   name: "rbcl"
   description: "rbcL metabarcoding for photosynthetic eukaryotes"
   marker: "rbcL_eukaryota"
 
-# Enable pseudogene filtering for this protein-coding marker
+# Pseudogene filtering is available for this protein-coding marker
 modules:
-  pseudogene_filtering: true
+  # Off until pseudogene_filtering.taxon1 is set for your classifier's taxonomy (see below).
+  # The default taxon1 ("-e Arthropoda") matches no rbcL sequences.
+  pseudogene_filtering: false
 
 # Classification settings
 classification:

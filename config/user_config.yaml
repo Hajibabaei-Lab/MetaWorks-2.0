@@ -117,7 +117,7 @@ classification:
     classifier_path: "runtime/classifiers/COI.properties"
 
     # Built-in classifier choice (only if use_custom_classifier=false)
-    # Options: fungallsu, fungalits_unite, fungalits_warcup
+    # Options: 16srrna, fungallsu, fungalits_unite, fungalits_warcup
     builtin_classifier: "fungallsu"
 
   # VSEARCH SINTAX engine (optional)
