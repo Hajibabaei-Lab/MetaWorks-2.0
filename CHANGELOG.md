@@ -18,6 +18,11 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   stopped with `AmbiguousRuleException`. The unfiltered pass-through rules are now
   defined only when neither ITSx nor pseudogene filtering is active, so ITS runs
   write the ITSx-filtered `ESV.table` and `taxonomy.csv`.
+- OTU clustering works with per-sample denoising (`denoising.pool_samples: false`)
+  (#11). The OTU table step needed the pooled reads file (`cat.fasta.gz`), which
+  only pooled denoising produced, so these runs stopped with
+  `MissingInputException`. The file is now built from the per-sample reads in that
+  mode, so the OTU table is made the same way in both modes.
 
 ### Changed
 

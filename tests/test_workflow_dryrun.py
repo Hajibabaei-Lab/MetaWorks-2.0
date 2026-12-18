@@ -49,12 +49,9 @@ pytestmark = [
 # ---------------------------------------------------------------------------
 
 _16S_BUILTIN = "16S preset: builtin_classifier 'rdp_train_16s' is rejected by rdp_options - #12"
-_OTU_UNPOOLED = "OTU with pool_samples: false: create_OTU_table needs cat.fasta.gz (MissingInputException) - #11"
 KNOWN_FAILURES: Dict[str, str] = {
     "16s-esv": _16S_BUILTIN,
     "16s-otu": _16S_BUILTIN,
-    **{f"{mode}-unpooled-otu": _OTU_UNPOOLED
-       for mode in ("paired-file", "paired-csv", "single-F", "single-R")},
 }
 
 
@@ -249,7 +246,10 @@ def test_input_modes_build(workdir, mode, pooled, clustering):
         },
     )
     config = render_config(workdir, "coi", "otu" if clustering else "esv", overrides)
-    expect = ["otu_clustering"] if clustering else []
+    expect = ["otu_clustering", "create_OTU_table"] if clustering else []
+    if clustering and not pooled:
+        # Per-sample denoising doesn't pool reads, so the OTU table needs its own concatenation (#11).
+        expect.append("concatenate_reads_for_otu_table")
     assert_dry_run_ok(dry_run(workdir, config), expect_rules=expect)
 
 
