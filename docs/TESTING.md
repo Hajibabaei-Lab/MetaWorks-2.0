@@ -6,8 +6,20 @@ MetaWorks tests exist to show two things:
 2. **The results are correct:** the tables and files users get are right.
 
 A test that shows neither doesn't belong in the suite. These rules apply to every
-new or changed test from December 2026 on. The existing suite predates them; see
-[TEST_SUITE_REVIEW.md](TEST_SUITE_REVIEW.md) for how it will be brought in line.
+new or changed test. [TEST_SUITE_REVIEW.md](TEST_SUITE_REVIEW.md) explains how
+the suite was rebuilt around them in December 2026.
+
+## Where tests go
+
+| File | What it shows |
+|---|---|
+| `tests/test_e2e.py` | Full runs on `tests/testing_data`, one per configuration, each run twice (2 and 4 cores). Checks: the runs are byte-identical; the outputs agree with each other (same IDs, same counts, sequences, sample columns); they match the snapshot in `tests/expected/<configuration>/`. Most results bugs belong here. |
+| `tests/test_guards.py` | Settings and inputs that must stop a run with a clear message. |
+| `tests/test_dry_run.py` | Each kind of run (workflow, input mode, classifier/pseudogene path, preset with its own rules) can be planned, with the right rules. One case per kind. |
+| `tests/test_calculations.py` | Calculations that no end-to-end configuration covers. |
+
+Known bugs are strict expected failures that name their issue: `KNOWN_FAILURES`
+in `test_e2e.py`, `KNOWN_INVALID_PRESETS` in `test_guards.py`.
 
 ## Rules
 
@@ -20,8 +32,14 @@ that an object is immutable, or that old code is gone.
 
 ### 2. Every results bug gets one regression test that fails without the fix
 
-When you fix a bug that changes or blocks results, add **one** test that runs the
-real Snakemake rule (or the real tool) on a small input and checks the output.
+When you fix a bug that changes or blocks results, it must be covered by **one**
+test that runs the real pipeline, rule or tool and checks the output:
+
+- If an end-to-end configuration shows the bug (see "Where tests go"), that's the
+  test: its `KNOWN_FAILURES` entry is removed in the fix. Add a configuration or an
+  output check if none shows it.
+- Otherwise add one test that runs the real Snakemake rule (or tool) on a small
+  input.
 
 - Check that it **fails without the fix**, for example by reverting the fix or
   setting the old default, and say so in the pull request.
@@ -55,8 +73,9 @@ guard, not one per variation of bad input.
 
 ### 6. Small, fast and self-contained
 
-- Build inputs inside the test (as `test_sintax_results_repeat_with_default_seed`
-  does), or use the bundled `tests/testing_data`. Don't depend on files outside
+- Build inputs inside the test, or use the bundled `tests/testing_data`. A
+  generated fixture that has to be committed (like `sintax_test_db.fasta`) comes
+  with the script that makes it. Don't depend on files outside
   the repository, network downloads or large databases.
 - Keep each test under about 30 seconds. Full pipeline runs belong in the
   end-to-end tests, which CI runs in their own job.

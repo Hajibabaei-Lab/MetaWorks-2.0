@@ -12,6 +12,8 @@ It is bundled with the repository and with the backend container image
 | `COI-1-2-BR5-F230R_S14_L001_R2_001.fastq.gz` | Illumina MiSeq reverse reads |
 | `SampleIndexSheet.csv` | Example sample sheet for CSV adapter mode |
 | `user_config.yaml` | Self-contained smoke-test configuration |
+| `sintax_test_db.fasta` | Synthetic SINTAX database for the SINTAX end-to-end test (see below) |
+| `make_sintax_test_db.py` | Script that made `sintax_test_db.fasta` |
 
 The anchored adapter/primer file used with this data is `tests/adapters_anchored.fasta`
 (BR5, MLJG and F230R COI primer pairs).
@@ -49,5 +51,10 @@ The smoke-test configuration uses RDP's built-in `fungallsu` classifier so no
 classifier download is needed. Its taxonomic assignments are not meaningful for
 COI; use a COI classifier for real analyses.
 
-The expected outputs of this run, used by `tests/test_workflow_e2e.py`, are in
-`tests/expected/e2e_coi_esv/`.
+`tests/test_e2e.py` runs several configurations on these reads; their expected
+outputs are in `tests/expected/<configuration>/`.
+
+`sintax_test_db.fasta` is a **synthetic** SINTAX database for the SINTAX
+end-to-end test, made with `make_sintax_test_db.py` from the ESVs of a COI run
+of these reads. Its taxonomy is made up and built to make SINTAX's bootstrap
+uncertain, so that a run without a fixed seed gives different results (#22).

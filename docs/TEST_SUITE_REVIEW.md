@@ -1,7 +1,8 @@
 # Test-suite review
 
 Review of the existing tests, 2026-12-21, against the rules in
-[TESTING.md](TESTING.md). Not yet acted on. Counts are for `main` plus the three local fix branches
+[TESTING.md](TESTING.md). The suite was rebuilt from it the same day; see
+"Outcome" at the end. Counts are for `main` plus the three local fix branches
 (`fix/28-hmm-filter-consistency`, `fix/22-sintax-randseed`, `fix/26-csv-adapters`).
 
 **Goal (from the maintainer):** tests should be practical. They exist to show that
@@ -182,3 +183,36 @@ snapshot.
 4. Add e2e configurations (A.3) one at a time, starting with HMM pseudogene
    filtering.
 5. Decide C and the UI/API tests with the lab.
+
+## Outcome (2026-12-21)
+
+Decisions: reduce the dry-run matrix; remove the web UI/API tests now; run five
+end-to-end configurations; keep RDP `fungallsu` (no bundled COI classifier yet).
+
+| Before | After |
+|---|---|
+| `test_workflow_e2e.py`: 1 configuration, 1 run, sorted snapshot | `test_e2e.py`: 5 configurations (COI ESV with two samples, HMM pseudogene, OTU, SINTAX, CSV adapters), each run twice at 2 and 4 cores; byte-identical runs, output consistency, byte snapshot |
+| `test_workflow_dryrun.py`: 60 cases + real-rule tests | `test_dry_run.py`: 11 cases; guards moved to `test_guards.py` |
+| `test_config_pipeline.py`: 95 | guards in `test_guards.py` (21 cases incl. every preset) |
+| `test_pipeline_scripts.py`: 73 | `test_calculations.py`: global ID mapping (2 cases) |
+| `test_config_schema.py`, `test_api_surface.py`: 51 | removed |
+
+Known bugs the new tests show (strict expected failures):
+
+- `coi_esv_hmm`: outputs disagree (#28).
+- `coi_esv_sintax`: not reproducible, so no snapshot yet (#22).
+- `coi_esv_csv`: CSV mode can't finish (#26).
+- **New:** preset `coi_vertebrate` sets `taxon2: null`, which the config schema
+  rejects, so `load_config(profile="coi_vertebrate")` fails (since at least
+  v2.1.0). Not filed yet.
+- **New:** the global OTU mapping keeps the trial's OTU IDs under a `GlobalESV`
+  column next to `GlobalOTU`, because OTU `results.csv` starts with `GlobalESV`
+  and the mapper only renames a `GlobalOTU` column. Not filed yet.
+
+The end-to-end runs also showed that, apart from SINTAX, outputs are
+byte-identical between 2- and 4-core runs.
+
+Still not covered end to end: ORF pseudogene filtering, single-read mode,
+unpooled denoising, ITSx, global ESV/OTU, the stats module. Each has a dry-run
+case (except global ESV/OTU and stats).
+
