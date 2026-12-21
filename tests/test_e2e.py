@@ -27,6 +27,7 @@ import csv
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Dict, Tuple
 
@@ -34,6 +35,9 @@ import pytest
 import yaml
 
 from conftest import REPO_ROOT, TEST_DATA, link_workflow, snakemake_command, snakemake_env
+
+sys.path.insert(0, str(TEST_DATA))
+import make_tagged_reads  # noqa: E402
 
 EXPECTED_ROOT = REPO_ROOT / "tests" / "expected"
 TEST_SAMPLE = "COI-1-2-BR5-F230R_S14"
@@ -85,11 +89,20 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
             },
         },
     ),
+    # Individually indexed specimens: one pool whose reads carry specimen tags
+    # (tests/testing_data/make_tagged_reads.py). Both specimens got the same reads.
     "coi_esv_csv": (
-        (TEST_SAMPLE,),
-        {"trimming": {"adapter_source": "csv", "adapter_csv": str(TEST_DATA / "SampleIndexSheet.csv")}},
+        (make_tagged_reads.POOL,),
+        {
+            "trimming": {"adapter_source": "csv", "adapter_csv": str(TEST_DATA / "SampleIndexSheet.csv")},
+            # About 50 reads per specimen: keep ESVs seen at least twice, not 8 times.
+            "denoising": {"min_cluster_size": 2},
+        },
     ),
 }
+
+# Configurations whose reads are generated instead of linked to the bundled ones.
+GENERATED_READS = {"coi_esv_csv": make_tagged_reads.write_tagged_pool}
 
 # (config, check) -> reason. Remove the entry in the pull request that fixes the bug.
 KNOWN_FAILURES: Dict[Tuple[str, str], str] = {}
@@ -133,11 +146,14 @@ def pipeline_runs(tmp_path_factory):
             link_workflow(workdir)
             fastq = workdir / "fastq"
             fastq.mkdir()
-            for sample in samples:
-                for read in (1, 2):
-                    (fastq / f"{sample}_L001_R{read}_001.fastq.gz").symlink_to(
-                        TEST_DATA / f"{TEST_SAMPLE}_L001_R{read}_001.fastq.gz"
-                    )
+            if name in GENERATED_READS:
+                GENERATED_READS[name](fastq)
+            else:
+                for sample in samples:
+                    for read in (1, 2):
+                        (fastq / f"{sample}_L001_R{read}_001.fastq.gz").symlink_to(
+                            TEST_DATA / f"{TEST_SAMPLE}_L001_R{read}_001.fastq.gz"
+                        )
             run_config = merge(config, {"input": {"fastq_dir": str(fastq)}})
             command = snakemake_command(workdir, run_config, cores=cores)
             log = (workdir / "snakemake.log").open("w")
@@ -261,6 +277,21 @@ def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, 
         first, *others = per_sample.values()
         for other in others:
             assert other == first, "samples with identical reads have different counts"
+
+    # Tagged specimens in one pool: every column is one specimen's, and specimens
+    # that got the same reads have the same counts, so no read went to the wrong one.
+    if config["trimming"].get("adapter_source") == "csv":
+        specimens = sorted(make_tagged_reads.TAGS)
+        per_specimen = {s: {} for s in specimens}
+        for esv, counts in table.items():
+            for column, n in counts.items():
+                owners = [s for s in specimens if f"_{s}_" in column]
+                assert len(owners) == 1, f"column {column} belongs to no single specimen"
+                per_specimen[owners[0]][(esv, column.replace(owners[0], "*"))] = n
+        first, *others = per_specimen.values()
+        assert sum(first.values()) > 0, "no reads were assigned to the specimens"
+        for other in others:
+            assert other == first, "specimens with identical reads have different counts"
 
 
 @pytest.mark.parametrize("name", _cases("correct"))
