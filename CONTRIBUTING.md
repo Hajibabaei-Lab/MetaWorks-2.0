@@ -55,6 +55,11 @@ cd frontend && npm run build
 
 If a check cannot be run locally, state that in the pull request and explain why.
 
+### Testing rules
+
+Tests show that a run can be reproduced and that its results are correct. Follow
+[docs/TESTING.md](docs/TESTING.md) for every new or changed test.
+
 ### Workflow tests
 
 - `tests/test_workflow_dryrun.py` runs `snakemake --dry-run` for every preset, ESV/OTU, each input mode and the classifier/pseudogene combinations, and checks the expected rules are scheduled. It runs as part of `pytest` when Snakemake is installed. Known bugs are listed in `KNOWN_FAILURES` as strict expected failures: when you fix one, remove its entry.
@@ -72,7 +77,7 @@ Pull requests should:
 
 - Describe the user-facing behavior or research workflow affected.
 - Keep changes focused to the relevant API, frontend, workflow, docs, or config area.
-- Include tests for behavior changes, or document an objective manual verification path.
+- Include tests that follow [docs/TESTING.md](docs/TESTING.md), or document an objective manual verification path.
 - Update docs when changing configuration, deployment, APIs, or workflow modules.
 - Avoid committing local runtime outputs, artifacts, caches, or generated run data.
 
@@ -85,7 +90,7 @@ New or modified Snakemake modules should follow [docs/MODULE_STANDARDS.md](docs/
 - Keep rule names lowercase with underscores.
 - Include log directives for rules.
 - Use write-only outputs rather than append-mode outputs.
-- Add focused tests for module-selection or script behavior where practical.
+- Add tests as described in [docs/TESTING.md](docs/TESTING.md).
 
 ## Release Contributions
 
