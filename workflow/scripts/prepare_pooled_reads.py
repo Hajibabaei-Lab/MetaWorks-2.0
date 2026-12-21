@@ -2,12 +2,29 @@
 import argparse
 import gzip
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sample_names import sample_label  # noqa: E402
 
 
 def _open_input(path):
     if path.endswith(".gz"):
         return gzip.open(path, "rt", encoding="utf-8")
     return open(path, "r", encoding="utf-8")
+
+
+def _header_rest(header):
+    """Sanitize the amplicon name that cutadapt prefixes as '{name};'.
+
+    vsearch reads the sample column up to the first ';', so the amplicon name
+    is part of it and must be sanitized like the sample name (#25). The rest of
+    the header only has '-' replaced, as before.
+    """
+    prefix, sep, tail = header.partition(";")
+    if not sep:
+        return header.replace("-", "_")
+    return sample_label(prefix) + sep + tail.replace("-", "_")
 
 
 def main(argv=None):
@@ -21,10 +38,15 @@ def main(argv=None):
     parser.add_argument(
         "--sample-name",
         required=True,
-        help="Sample name prepended to each header as '{sample}_{original}'.",
+        help=(
+            "Sample name prepended to each header as '{label}_{original}', where "
+            "label is the name with characters other than letters, digits and '_' "
+            "replaced by '_'."
+        ),
     )
     args = parser.parse_args(argv)
 
+    label = sample_label(args.sample_name)
     out = sys.stdout.buffer
     try:
         inf = _open_input(args.input)
@@ -34,7 +56,7 @@ def main(argv=None):
         for line in inf:
             line = line.rstrip("\r\n")
             if line.startswith(">"):
-                line = f">{args.sample_name}_{line[1:]}".replace("-", "_")
+                line = f">{label}_{_header_rest(line[1:])}"
             gz.write((line + "\n").encode())
 
 

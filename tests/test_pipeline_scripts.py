@@ -606,3 +606,88 @@ class TestPreparePooledReads:
         cat_gz = prepare("S1", "ACGT") + prepare("S2", "TTTT")
         text = gzip.decompress(cat_gz).decode()
         assert text == ">S1_seq1\nACGT\n>S2_seq1\nTTTT\n"
+
+
+class TestSampleNames:
+    """Sample labels in read headers must survive vsearch's sample parsing (#25)."""
+
+    def test_label_replaces_characters_vsearch_stops_at(self):
+        from workflow.scripts.sample_names import sample_label
+        assert sample_label("Site1.A") == "Site1_A"
+        assert sample_label("COI-1-2 BR5+x") == "COI_1_2_BR5_x"
+        assert sample_label("Plain_Name42") == "Plain_Name42"
+
+    def test_collisions_are_reported(self):
+        from workflow.scripts.sample_names import label_collisions
+        assert label_collisions(["Site1.A", "Site1-A", "Site1.B"]) == {
+            "Site1_A": ["Site1.A", "Site1-A"]
+        }
+        assert label_collisions(["S1", "S1"]) == {"S1": ["S1", "S1"]}
+        assert label_collisions(["Site1.A", "Site1.B"]) == {}
+
+    def test_check_raises_with_names_and_issue(self):
+        from workflow.scripts.sample_names import check_sample_labels
+        check_sample_labels(["Site1.A", "Site1.B"])
+        with pytest.raises(ValueError, match=r"(?s)Site1_A: 'Site1\.A', 'Site1_A'.*#25"):
+            check_sample_labels(["Site1.A", "Site1_A"])
+
+    def test_writes_name_map(self, tmp_path):
+        from workflow.scripts.sample_names import write_sample_name_map
+        out = tmp_path / "sample_name_map.tsv"
+        write_sample_name_map(str(out), ["Site1.A", "S2"])
+        assert out.read_text() == "sample\tlabel\nSite1.A\tSite1_A\nS2\tS2\n"
+
+
+class TestPreparePooledReadsLabels:
+    @staticmethod
+    def _prepare(tmp_path, sample, fasta_text, monkeypatch):
+        import gzip
+        import io
+
+        from workflow.scripts.prepare_pooled_reads import main
+
+        src = tmp_path / f"{sample}.fasta"
+        src.write_text(fasta_text)
+        buffer = io.BytesIO()
+        monkeypatch.setattr(sys, "stdout", type("Out", (), {"buffer": buffer})())
+        main([str(src), "--sample-name", sample])
+        return gzip.decompress(buffer.getvalue()).decode()
+
+    def test_sanitizes_sample_and_amplicon(self, tmp_path, monkeypatch):
+        out = self._prepare(
+            tmp_path, "Site1.A", ">F230.R;M00828:94:000-C4669 1:N\nACGT\n", monkeypatch
+        )
+        assert out == ">Site1_A_F230_R;M00828:94:000_C4669 1:N\nACGT\n"
+
+    def test_hyphenated_names_unchanged_from_v2_1(self, tmp_path, monkeypatch):
+        out = self._prepare(
+            tmp_path, "COI-1-2-BR5-F230R_S14", ">BR5;M00828:94:000-C4669\nACGT\n", monkeypatch
+        )
+        assert out == ">COI_1_2_BR5_F230R_S14_BR5;M00828:94:000_C4669\nACGT\n"
+
+    def test_header_without_amplicon_prefix(self, tmp_path, monkeypatch):
+        out = self._prepare(tmp_path, "S.1", ">read-1\nACGT\n", monkeypatch)
+        assert out == ">S_1_read_1\nACGT\n"
+
+    @pytest.mark.skipif(
+        __import__("shutil").which("vsearch") is None, reason="vsearch not installed"
+    )
+    def test_vsearch_keeps_samples_apart(self, tmp_path, monkeypatch):
+        """Site1.A and Site1.B used to be summed into one 'Site1' column."""
+        reads = {"Site1.A": 3, "Site1.B": 5}
+        seq = "ACGTTGCAACGTTGCAACGTTGCAACGTTGCA"
+        pooled = ""
+        for sample, n in reads.items():
+            fasta = "".join(f">AMP;read{i}\n{seq}\n" for i in range(n))
+            pooled += self._prepare(tmp_path, sample, fasta, monkeypatch)
+        (tmp_path / "cat.fasta").write_text(pooled)
+        (tmp_path / "db.fasta").write_text(f">Zotu1\n{seq}\n")
+        table = tmp_path / "ESV.table"
+        subprocess.run(
+            ["vsearch", "--search_exact", str(tmp_path / "cat.fasta"),
+             "--db", str(tmp_path / "db.fasta"), "--otutabout", str(table)],
+            check=True, capture_output=True,
+        )
+        header, row = table.read_text().splitlines()[:2]
+        counts = dict(zip(header.split("\t")[1:], row.split("\t")[1:]))
+        assert counts == {"Site1_A_AMP": "3", "Site1_B_AMP": "5"}

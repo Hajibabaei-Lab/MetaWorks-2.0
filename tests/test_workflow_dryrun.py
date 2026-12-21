@@ -287,6 +287,23 @@ def test_snakefile_rejects_itsx_with_clustering(workdir):
     assert "#17" in output, output[-2000:]
 
 
+@pytest.mark.parametrize("workflow", ["esv", "otu"])
+def test_sample_name_map_written_with_tables(workdir, workflow):
+    config = render_config(workdir, "coi", workflow)
+    assert_dry_run_ok(dry_run(workdir, config), expect_rules=["write_sample_name_map"])
+
+
+def test_sample_names_that_would_merge_are_rejected(workdir):
+    """Site1.A and Site1_A get the same read label and would share a table column (#25)."""
+    for sample in ("Site1.A", "Site1_A"):
+        for read in (1, 2):
+            _write_fastq_gz(workdir / "fastq" / f"{sample}_L001_R{read}_001.fastq.gz")
+    result = dry_run(workdir, render_config(workdir, "coi", "esv"))
+    output = result.stdout + result.stderr
+    assert result.returncode != 0, "Snakefile accepted sample names that collide"
+    assert "#25" in output and "'Site1.A', 'Site1_A'" in output, output[-2000:]
+
+
 @pytest.mark.parametrize("profile", ["rbcl", "rbcl_diatom", "rbcl_landplant"])
 def test_rbcl_presets_build_with_pseudogene_filtering_enabled(workdir, profile):
     config = render_config(

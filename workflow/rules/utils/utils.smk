@@ -11,6 +11,7 @@ if _scripts_dir not in sys.path:
     sys.path.insert(0, _scripts_dir)
 
 from marker_defs import MARKER_TO_CONDITION, HEADERS as MARKER_HEADERS, get_condition, get_header  # noqa: E402
+from sample_names import check_sample_labels  # noqa: E402
 
 # Extracts sample name from FASTQ file name
 def extract_sample_name_from_file(filename):
@@ -38,6 +39,9 @@ elif config["input"]["sample_source"] == "folder":
     SAMPLES_UNIQUE = [extract_sample_name_from_file(f) for f in samples]
 else:
     raise ValueError("Unknown sample_source: must be 'csv' or 'folder'")
+
+# Stop before running if two samples would share an ESV/OTU table column (#25).
+check_sample_labels(SAMPLES_UNIQUE)
 
 # Output directory for convenience
 OUTPUT_DIR = config["pipeline"]["output_dir"]
