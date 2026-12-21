@@ -19,7 +19,7 @@ RESULTS = "GlobalESV,SampleName,ESVsize,ESVseq\nZotu1,s1,100,ACGT\nZotu2,s1,30,G
 @pytest.mark.parametrize("mapper,column", [
     (map_global_esvs, "GlobalESV"),
     pytest.param(map_global_otus, "GlobalOTU", marks=pytest.mark.xfail(strict=True, reason=(
-        "global OTU output keeps the trial IDs under 'GlobalESV' next to 'GlobalOTU' (not filed yet)"
+        "#35: global OTU output keeps the trial IDs under 'GlobalESV' next to 'GlobalOTU'"
     ))),
 ])
 def test_global_ids_are_added_to_results(tmp_path, capsys, mapper, column):

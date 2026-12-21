@@ -204,10 +204,13 @@ Known bugs the new tests show (strict expected failures):
 - `coi_esv_csv`: CSV mode can't finish (#26).
 - **New:** preset `coi_vertebrate` sets `taxon2: null`, which the config schema
   rejects, so `load_config(profile="coi_vertebrate")` fails (since at least
-  v2.1.0). Not filed yet.
+  v2.1.0). #34.
 - **New:** the global OTU mapping keeps the trial's OTU IDs under a `GlobalESV`
   column next to `GlobalOTU`, because OTU `results.csv` starts with `GlobalESV`
-  and the mapper only renames a `GlobalOTU` column. Not filed yet.
+  and the mapper only renames a `GlobalOTU` column. #35.
+
+- **New:** every cutadapt trimming log is empty, because cutadapt writes its
+  report to stdout and the rules only send stderr to the log. #36 (no test yet).
 
 The end-to-end runs also showed that, apart from SINTAX, outputs are
 byte-identical between 2- and 4-core runs.
