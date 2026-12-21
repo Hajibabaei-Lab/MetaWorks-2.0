@@ -3,6 +3,33 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
+## Unreleased
+
+### Results changes
+
+- Sample names containing characters other than letters, digits, `_` and `-`
+  (e.g. `.`, `+`, spaces) no longer lose part of the name in the ESV/OTU table
+  (#25). vsearch cut sample names at the first such character, so samples such as
+  `Site1.A` and `Site1.B` were **summed into one column (`Site1`) without a
+  warning**. **ESV and OTU runs from v2.0.0–v2.1.0 whose sample names contain such
+  characters should be rerun.** So should runs with two sample names that differ
+  only by `-` versus `_` (e.g. `Site1-A` and `Site1_A`), which were also summed.
+  Other runs whose sample names only use letters, digits, `_` and `-` are not
+  affected; their results are unchanged.
+
+### Fixed
+
+- Sample names are written into read labels with every character other than
+  letters, digits and `_` replaced by `_`, and the amplicon name from the adapter
+  file is cleaned the same way (#25). A run now stops before starting, with a
+  message naming the samples, if two samples would get the same label (for example
+  `Site1.A` and `Site1_A`, or a sample listed twice in `samples.csv`).
+
+### Added
+
+- `sample_name_map.tsv` in the output folder lists each sample's original name
+  and the label used in the ESV/OTU table columns (#25).
+
 ## v2.1.0
 
 Bug-fix release. It fixes every problem found by the workflow dry-run matrix added

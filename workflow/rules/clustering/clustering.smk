@@ -45,7 +45,8 @@ rule otu_clustering:
 rule create_OTU_table:
     input:
         vsearch_global = config["pipeline"]["output_dir"] + "/cat.fasta.gz",
-        db = config["pipeline"]["output_dir"] + "/centroids.fasta"
+        db = config["pipeline"]["output_dir"] + "/centroids.fasta",
+        sample_map = config["pipeline"]["output_dir"] + "/sample_name_map.tsv"
     output:
         config["pipeline"]["output_dir"] + "/OTU.table"
     threads: CLUSTERING_CONFIG.get("threads", 4)

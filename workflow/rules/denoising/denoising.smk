@@ -11,6 +11,17 @@ rule edit_fasta_header1:
     shell:
         "set -euo pipefail; python3 workflow/scripts/prepare_pooled_reads.py \"{input}\" --sample-name \"{wildcards.sample}\" > \"{output}\" 2> \"{log}\""
 
+# Records the label each sample gets in read headers, and so in the ESV/OTU
+# table columns (#25). The table rules take it as an input so it is written
+# with every table.
+rule write_sample_name_map:
+    output: config["pipeline"]["output_dir"] + "/sample_name_map.tsv"
+    params:
+        samples = SAMPLES_UNIQUE
+    run:
+        from sample_names import write_sample_name_map
+        write_sample_name_map(output[0], params.samples)
+
 # Global pooling path
 if DENOISING_CONFIG.get("pool_samples", True):
 
@@ -59,7 +70,8 @@ if DENOISING_CONFIG.get("pool_samples", True):
     rule create_ESV_table:
         input:
             vsearch_global = config["pipeline"]["output_dir"] + "/cat.fasta.gz",
-            db = config["pipeline"]["output_dir"] + "/cat.denoised.nonchimeras"
+            db = config["pipeline"]["output_dir"] + "/cat.denoised.nonchimeras",
+            sample_map = config["pipeline"]["output_dir"] + "/sample_name_map.tsv"
         output:
             temp(config["pipeline"]["output_dir"] + "/ESV.table.tmp")
         threads: DENOISING_CONFIG.get("threads", 4)
@@ -137,7 +149,8 @@ else:
     rule create_ESV_table:
         input:
             vsearch_global = config["pipeline"]["output_dir"] + "/{sample}.prepared.fasta.gz",
-            db = config["pipeline"]["output_dir"] + "/cat.denoised.nonchimeras"
+            db = config["pipeline"]["output_dir"] + "/cat.denoised.nonchimeras",
+            sample_map = config["pipeline"]["output_dir"] + "/sample_name_map.tsv"
         output:
             temp(config["pipeline"]["output_dir"] + "/{sample}.esv.tmp")
         threads: DENOISING_CONFIG.get("threads", 4)

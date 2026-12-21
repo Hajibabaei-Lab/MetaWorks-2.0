@@ -31,6 +31,13 @@ input:
 | `folder` | Most cases | Auto-detects all FASTQ files in directory |
 | `csv` | Special cases | Use `samples.csv` to specify exactly which files |
 
+**Sample names in tables.** In the ESV/OTU table columns, every character in a
+sample name other than letters, digits and `_` becomes `_` (e.g. `Site1.A` →
+`Site1_A`), because vsearch cuts sample names at the first such character. Each
+run writes `sample_name_map.tsv` listing the original name and its label. A run
+stops before starting if two samples would get the same label (e.g. `Site1.A`
+and `Site1_A`); rename one of them.
+
 ---
 
 ## Module Toggles
