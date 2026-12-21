@@ -92,11 +92,7 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
 }
 
 # (config, check) -> reason. Remove the entry in the pull request that fixes the bug.
-KNOWN_FAILURES: Dict[Tuple[str, str], str] = {
-    ("coi_esv_csv", "reproducible"): "#26: CSV adapter mode can't finish",
-    ("coi_esv_csv", "correct"): "#26: CSV adapter mode can't finish",
-    ("coi_esv_csv", "unchanged"): "#26: CSV adapter mode can't finish",
-}
+KNOWN_FAILURES: Dict[Tuple[str, str], str] = {}
 
 
 def merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
