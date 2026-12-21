@@ -272,6 +272,15 @@ MODULE_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "max": 32,
                 "description": "Backend thread count.",
             },
+            {
+                "parameter": "randseed",
+                "type": "integer",
+                "min": 0,
+                "description": (
+                    "SINTAX random seed. Non-zero runs on one thread and gives the "
+                    "same result every run; 0 uses a random seed and the thread count."
+                ),
+            },
         ],
         "resources": {
             "default": {"threads": 4, "memory_mb": 20000, "time_minutes": 240},

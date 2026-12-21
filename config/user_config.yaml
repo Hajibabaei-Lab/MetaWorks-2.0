@@ -131,7 +131,16 @@ classification:
     # VSEARCH SINTAX cutoff (defaults to classification.min_confidence when null)
     cutoff: null
 
-    # Threads for VSEARCH
+    # Random seed for SINTAX's bootstrap. With a seed other than 0, SINTAX runs on
+    # one thread so the same input always gives the same result; thread settings
+    # (here and in the Snakemake profile) are then ignored. 0 = random seed with
+    # `threads` threads (faster, but results can change between runs).
+    randseed: 1
+
+    # Threads for VSEARCH. Currently has no effect: with randseed 0, vsearch uses
+    # the `taxonomic_assignment` entry under `set-threads` in
+    # workflow/profiles/default/config.yaml (4), capped at Snakemake's --cores.
+    # See docs/MODULE_PARAMETERS.md ("SINTAX random seed and threads").
     threads: 4
 
 # Pseudogene Filtering: Remove potential pseudogenes
