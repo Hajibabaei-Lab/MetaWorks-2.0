@@ -19,7 +19,7 @@ test-backend:
 	PYTHONPATH=$(PWD) pytest -v
 
 test-e2e:
-	METAWORKS_RUN_E2E=1 PYTHONPATH=$(PWD) pytest -v tests/test_workflow_e2e.py
+	METAWORKS_RUN_E2E=1 PYTHONPATH=$(PWD) pytest -v tests/test_e2e.py
 
 test-frontend:
 	cd frontend && npm run test

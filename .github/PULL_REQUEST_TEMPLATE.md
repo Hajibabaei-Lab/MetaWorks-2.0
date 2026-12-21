@@ -14,6 +14,6 @@
 
 - [ ] Changes follow the module standards (`docs/MODULE_STANDARDS.md`)
 - [ ] Shell rules use `set -euo pipefail`, write redirects (`>`), and a `log:` directive
-- [ ] Tests added or updated (`make test-backend`)
+- [ ] Tests follow `docs/TESTING.md`: a regression test that fails without the fix; results changes checked on `tests/testing_data` (`make test-backend`, `make test-e2e`)
 - [ ] Lint passes (`make lint-backend`, `make lint-frontend`)
 - [ ] Documentation updated if config keys, modules, or UI changed

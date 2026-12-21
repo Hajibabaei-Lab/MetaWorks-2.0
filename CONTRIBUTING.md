@@ -55,16 +55,35 @@ cd frontend && npm run build
 
 If a check cannot be run locally, state that in the pull request and explain why.
 
+### Testing rules
+
+Tests show that a run can be reproduced and that its results are correct. Follow
+[docs/TESTING.md](docs/TESTING.md) for every new or changed test.
+
 ### Workflow tests
 
-- `tests/test_workflow_dryrun.py` runs `snakemake --dry-run` for every preset, ESV/OTU, each input mode and the classifier/pseudogene combinations, and checks the expected rules are scheduled. It runs as part of `pytest` when Snakemake is installed. Known bugs are listed in `KNOWN_FAILURES` as strict expected failures: when you fix one, remove its entry.
-- `tests/test_workflow_e2e.py` runs the full ESV pipeline on `tests/testing_data` and compares `ESV.table`, `taxonomy.csv` and `results.csv` with `tests/expected/e2e_coi_esv/`. It needs the MetaWorks conda environment and is opt-in:
+The backend tests are in four files:
+
+- `tests/test_e2e.py` runs the full pipeline on `tests/testing_data` in several
+  configurations (COI ESV, HMM pseudogene filtering, OTU, SINTAX, CSV adapters).
+  Each runs twice, at the same time, with 2 and 4 cores. The tests check that the
+  two runs give byte-identical outputs, that the outputs agree with each other,
+  and that they match the snapshot in `tests/expected/<configuration>/`. It needs
+  the MetaWorks conda environment and is opt-in (CI runs it in its own job):
 
   ```bash
   make test-e2e
   ```
 
-  If your change is meant to alter results, regenerate the expected files with `METAWORKS_UPDATE_EXPECTED=1 make test-e2e`, review the diff, and explain the change in the pull request and `CHANGELOG.md`.
+  If your change is meant to alter results, regenerate the snapshots with
+  `METAWORKS_UPDATE_EXPECTED=1 make test-e2e`, review the diff, and explain the
+  change in the pull request and in `CHANGELOG.md` (**Results changes**).
+- `tests/test_guards.py`: settings and inputs that must stop a run with a clear message.
+- `tests/test_dry_run.py`: each kind of run can be planned, with the right rules.
+- `tests/test_calculations.py`: calculations that no end-to-end configuration covers.
+
+Known bugs are strict expected failures (`KNOWN_FAILURES` in `test_e2e.py`) that
+name their issue. The pull request that fixes the bug removes the entry.
 
 ## Pull Requests
 
@@ -72,7 +91,7 @@ Pull requests should:
 
 - Describe the user-facing behavior or research workflow affected.
 - Keep changes focused to the relevant API, frontend, workflow, docs, or config area.
-- Include tests for behavior changes, or document an objective manual verification path.
+- Include tests that follow [docs/TESTING.md](docs/TESTING.md), or document an objective manual verification path.
 - Update docs when changing configuration, deployment, APIs, or workflow modules.
 - Avoid committing local runtime outputs, artifacts, caches, or generated run data.
 
@@ -85,7 +104,7 @@ New or modified Snakemake modules should follow [docs/MODULE_STANDARDS.md](docs/
 - Keep rule names lowercase with underscores.
 - Include log directives for rules.
 - Use write-only outputs rather than append-mode outputs.
-- Add focused tests for module-selection or script behavior where practical.
+- Add tests as described in [docs/TESTING.md](docs/TESTING.md).
 
 ## Release Contributions
 

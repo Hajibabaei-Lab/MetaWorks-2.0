@@ -1,0 +1,14 @@
+# Snapshots for `tests/test_e2e.py`
+
+One folder per end-to-end configuration, holding its table (`ESV.table` or
+`OTU.table`), `taxonomy.csv` and `results.csv`. A snapshot shows that output has
+not changed; it does not show that the output is correct (that is what the
+reproducibility and consistency checks in `test_e2e.py` are for).
+
+When a change is meant to alter results, regenerate the snapshots with
+`METAWORKS_UPDATE_EXPECTED=1 make test-e2e`, explain each difference in the pull
+request and in `CHANGELOG.md` (**Results changes**), and add a line below.
+
+| Date | Change | Configurations |
+|---|---|---|
+| 2026-12-21 | Created from `main` at `42ae0a0` (v2.1.0 + #25). `coi_esv_hmm` still has the #28 bug; `coi_esv_sintax` (#22) and `coi_esv_csv` (#26) have no snapshot until their fixes. | `coi_esv`, `coi_esv_hmm`, `coi_otu` |
