@@ -3,6 +3,9 @@ clear message. One test per guard (docs/TESTING.md, rule 5)."""
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
 import pytest
 
 from conftest import REPO_ROOT, render_config, run_snakemake, write_fastq_gz
@@ -95,3 +98,37 @@ def test_empty_taxon_subset_fails(workdir):
     assert result.returncode != 0, f"empty taxon subset did not fail:\n{output[-3000:]}"
     assert "pseudogene taxon filter matched no classified sequences" in output, output[-3000:]
     assert not (results / "taxon.zotus").exists()
+
+
+def test_no_hmm_hits_fails(tmp_path):
+    """With no HMM hits there is nothing to filter on; the run stops instead of crashing (#28)."""
+    hmm = tmp_path / "hmm.txt"
+    hmm.write_text("# no hits\n")
+    orfs = tmp_path / "orfs.fasta"
+    orfs.write_text(">Zotu1\nACGT\n")
+    result = subprocess.run(
+        [sys.executable, "workflow/scripts/select_hmm_orfs.py", str(hmm), str(orfs)],
+        capture_output=True, text=True, cwd=REPO_ROOT,
+    )
+    assert result.returncode != 0
+    assert "no HMM hits" in result.stderr
+
+
+@pytest.mark.dryrun
+def test_hmmscan_without_orfs_fails(workdir):
+    """When no sequence has an ORF, hmmscan stops with a clear message (#28)."""
+    config = render_config(
+        workdir, "coi", "esv",
+        {"modules": {"pseudogene_filtering": True}, "pseudogene_filtering": {"method": "hmm"}},
+    )
+    results = workdir / "results"
+    results.mkdir()
+    (results / "orfs.fasta.aa.filtered.hmm").write_text("")
+    result = run_snakemake(
+        workdir, config, targets=["results/hmm.txt"], extra=["--allowed-rules", "hmmscan"],
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode != 0, f"hmmscan on no ORFs did not fail:\n{output[-3000:]}"
+    assert "no ORFs were found" in output, output[-3000:]
+    assert not (results / "hmm.txt").exists()
+

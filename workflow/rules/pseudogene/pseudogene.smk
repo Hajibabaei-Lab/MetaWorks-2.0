@@ -121,21 +121,39 @@ if pseudogene_enabled:
             output: config["pipeline"]["output_dir"] + "/hmm.txt"
             log: config["pipeline"]["output_dir"] + "/logs/pseudogene/hmmscan.log"
             shell:
-                "set -euo pipefail; hmmscan --tblout {output} {input.hmm} {input.orf} 2> {log}"
+                # hmmscan fails on an empty file. With a non-empty taxon subset (#12),
+                # an empty ORF file means no sequence had an ORF of min_orf_length.
+                "set -euo pipefail; "
+                "if [ ! -s \"{input.orf}\" ]; then "
+                "echo \"ERROR: no ORFs were found in the sequences that passed the pseudogene "
+                "taxon filter, so there is nothing to score with hmmscan. Check "
+                "pseudogene_filtering.genetic_code, strand and min_orf_length.\" "
+                "| tee -a \"{log}\" >&2; exit 1; fi; "
+                "hmmscan --tblout \"{output}\" \"{input.hmm}\" \"{input.orf}\" 2> \"{log}\""
+
+        # One HMM-passed ORF set feeds results.csv, taxonomy.csv and ESV.table, so
+        # all three contain the same ESVs (#28).
+        rule select_hmm_passed_orfs:
+            input:
+                hmmer = config["pipeline"]["output_dir"] + "/hmm.txt",
+                orfs = config["pipeline"]["output_dir"] + "/orfs.fasta.nt.filtered.hmm"
+            output: config["pipeline"]["output_dir"] + "/orfs.fasta.nt.hmm_passed"
+            log: config["pipeline"]["output_dir"] + "/logs/pseudogene/select_hmm_orfs.log"
+            shell:
+                "set -euo pipefail; python3 workflow/scripts/select_hmm_orfs.py {input.hmmer} {input.orfs} > \"{output}\" 2> >(tee \"{log}\" >&2)"
 
         rule add_good_orf_sequences_to_taxonomy:
             input:
-                hmmer = config["pipeline"]["output_dir"] + "/hmm.txt",
-                rdp = config["pipeline"]["output_dir"] + "/rdp.out.tmp",
-                orfs = config["pipeline"]["output_dir"] + "/orfs.fasta.nt.filtered.hmm"
+                orf = config["pipeline"]["output_dir"] + "/orfs.fasta.nt.hmm_passed",
+                rdp = config["pipeline"]["output_dir"] + "/rdp.out.tmp"
             output: config["pipeline"]["output_dir"] + "/taxonomy_ORF.tsv"
             log: config["pipeline"]["output_dir"] + "/logs/pseudogene/add_orfs_taxonomy.log"
             shell:
-                "set -euo pipefail; python3 workflow/scripts/filter_rdp.py {input.hmmer} {input.orfs} {input.rdp} > {output}"
+                "set -euo pipefail; python3 workflow/scripts/add_seqs_to_tax4.py {input.orf} {input.rdp} > {output}"
 
         rule filter_rdp:
             input:
-                orf = config["pipeline"]["output_dir"] + "/orfs.fasta.nt.filtered.hmm",
+                orf = config["pipeline"]["output_dir"] + "/orfs.fasta.nt.hmm_passed",
                 rdp = config["pipeline"]["output_dir"] + "/rdp.out.tmp"
             output: config["pipeline"]["output_dir"] + "/taxonomy.csv"
             params:
@@ -147,7 +165,7 @@ if pseudogene_enabled:
         rule filter_ESV_table:
             input:
                 table = get_abundance_table(config),
-                orf = config["pipeline"]["output_dir"] + "/orfs.fasta.nt.filtered.hmm"
+                orf = config["pipeline"]["output_dir"] + "/orfs.fasta.nt.hmm_passed"
             output: config["pipeline"]["output_dir"] + "/ESV.table"
             log: config["pipeline"]["output_dir"] + "/logs/pseudogene/filter_esv_table.log"
             shell:

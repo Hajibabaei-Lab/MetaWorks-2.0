@@ -244,12 +244,24 @@ pseudogene_filtering:
   strand: "plus"
 ```
 
-Pseudogene filtering always runs after classification. When `modules.pseudogene_filtering: false`, it passes data through unchanged. When enabled, it applies HMM or ORF filtering to remove putative pseudogenes. Available for all protein-coding markers (COI, 12S, rbcL, etc.).
+Pseudogene filtering always runs after classification. When `modules.pseudogene_filtering: false`, it passes data through unchanged. When enabled, it applies HMM or ORF filtering to remove putative pseudogenes. Available only for the protein-coding markers COI and rbcL (see above).
 
 | Method | Description | Best For |
 |--------|-------------|-----------|
 | `hmm` | HMM profile scoring | COI arthropoda, well-curated HMMs |
 | `orf` | ORF length filtering | Any protein-coding gene |
+
+**HMM method.** Sequences that pass the taxon filter (`taxon1`/`taxon2`) are
+translated, the longest ORF per ESV is scored against `hmm_profile` with
+`hmmscan`, and an ESV is kept if its full-sequence bit score lies within
+`[Q1 − 1.5·IQR, Q3 + 1.5·IQR]` of all scores (quartiles from
+`numpy.percentile`). The test is two-sided, as in MetaWorks v1.13, so unusually
+high scores are removed as well as low ones. ESVs without an HMM hit are
+removed. `results.csv`, `taxonomy.csv` and `ESV.table` all contain the same ESVs;
+`logs/pseudogene/select_hmm_orfs.log` records the bounds and counts. The run
+stops with an error if no ORFs are found or `hmmscan` reports no hits.
+Currently the test pools all amplicons of a run, which removes most of a longer
+amplicon in multi-amplicon runs (#31).
 
 | Genetic Code | Use For |
 |-------------|---------|
