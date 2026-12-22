@@ -45,6 +45,11 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   second taxon filter), which the config schema rejected. `taxon2` now accepts
   `null`. Pipeline runs with this preset already worked and their results are
   unchanged.
+- Global OTU output (`global_results.csv`) labels the trial's own IDs `TrialESV`,
+  as the global ESV output does (#35). The first column kept the name
+  `GlobalESV`, so the trial IDs were labelled as global IDs next to the new
+  `GlobalOTU` column. Only the header changes; **scripts that read the global
+  OTU output by column name need `TrialESV` instead of `GlobalESV`.**
 
 ### Added
 
