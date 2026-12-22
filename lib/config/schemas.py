@@ -244,6 +244,8 @@ class StatsConfig(BaseModel):
 
 class OutputConfig(BaseModel):
     report_type: int = Field(default=1, ge=1, le=2)
+    # results.csv keeps sample x ESV/OTU entries with at least this many reads (#24).
+    min_abundance: int = Field(default=3, ge=1)
     include_intermediate: bool = Field(default=False)
     compress_output: bool = Field(default=True)
     # Note: html_report is reserved for future implementation

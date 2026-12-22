@@ -312,6 +312,7 @@ amplicon in multi-amplicon runs (#31).
 ```yaml
 output:
   report_type: 1                 # 1=combined CSV, 2=separate files
+  min_abundance: 3                # Reads needed for a sample x ESV entry in results.csv
   include_intermediate: false     # Keep or delete intermediate files
   compress_output: true           # Gzip output files
   html_report: false              # Generate HTML report (not yet implemented)
@@ -321,6 +322,15 @@ output:
 |------|--------------|--------|
 | `1` (combined) | <100 samples | Single CSV with all results |
 | `2` (separate) | 100+ samples | Separate ESV.table, taxonomy.csv, sequences.fasta |
+
+**`min_abundance`** (whole number, at least 1; default `3`). `results.csv` has one
+row per sample and ESV (or OTU) with at least this many reads in that sample. With
+the default, entries with 1 or 2 reads are left out, and an ESV with fewer than 3
+reads in every sample doesn't appear in `results.csv` at all. `ESV.table`
+(`OTU.table`) and `taxonomy.csv` are not filtered: they keep every ESV and count, so
+`results.csv` can list fewer ESVs and reads than the table. The default matches
+MetaWorks v1 (`add_abundance_to_rdp_out.plx`). Set `min_abundance: 1` to list every
+entry with reads.
 
 ---
 
@@ -374,6 +384,7 @@ pseudogene_filtering:
 
 output:
   report_type: 1
+  min_abundance: 3
   include_intermediate: false
   compress_output: true
 ```

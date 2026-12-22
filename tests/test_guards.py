@@ -146,6 +146,16 @@ def test_invalid_sintax_seed_is_rejected(workdir):
     assert "classification.sintax.randseed must be a whole number >= 0" in result.stdout + result.stderr
 
 
+@pytest.mark.dryrun
+def test_invalid_min_abundance_is_rejected(workdir):
+    """A results.csv read threshold below 1 stops the run (#24)."""
+    config = render_config(workdir, "coi", "esv")
+    config["output"]["min_abundance"] = 0  # set after rendering: the config schema rejects it too
+    result = run_snakemake(workdir, config, extra=["--dry-run"])
+    assert result.returncode != 0, "min_abundance 0 was accepted"
+    assert "output.min_abundance must be a whole number >= 1" in result.stdout + result.stderr
+
+
 def test_unusable_adapter_csv_fails(tmp_path):
     """An adapter CSV without a needed column stops the run instead of trimming with no adapters (#26)."""
     csv_file = tmp_path / "adapters.csv"

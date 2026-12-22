@@ -137,6 +137,7 @@ global_otu:
 # ============================================================================
 output:
   report_type: 1
+  min_abundance: 3
   include_intermediate: false
   compress_output: true
   html_report: false

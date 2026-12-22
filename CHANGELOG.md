@@ -3,6 +3,19 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
+## Unreleased
+
+### Added
+
+- `output.min_abundance` (default `3`) sets how many reads a sample × ESV/OTU
+  entry needs to appear in `results.csv` (#24). The filter was always there but
+  hidden in a script default: `results.csv` leaves out entries with 1 or 2 reads,
+  as MetaWorks v1 did, while `ESV.table`/`OTU.table` and `taxonomy.csv` keep every
+  ESV and count. So `results.csv` can list fewer ESVs and reads than the table
+  (on the bundled specimen-tag test run, 1 of 36 ESVs). Set `min_abundance: 1` to
+  list every entry with reads. Documented in `docs/MODULE_PARAMETERS.md`. Results
+  with the default are unchanged.
+
 ## v2.2.0
 
 Results-correctness release. It fixes four problems that changed or blocked
