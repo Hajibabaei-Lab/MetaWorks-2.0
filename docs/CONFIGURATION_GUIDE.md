@@ -235,7 +235,7 @@ MetaWorks 2.0 supports several related workflow variants. The Mermaid source fil
 
 **Classification engine:** Set by `modules.classification_engine`. RDP uses `parallel_rdp.py` to split the input FASTA into chunks and run concurrent RDP classifier JVM processes, then merges output into `rdp.out.tmp`. SINTAX uses VSEARCH `--sintax` and converts output to the same RDP-like format.
 
-**Global ESV / OTU:** Post-analysis workflows that consume `results.csv` from multiple completed trial directories. Denoised sequences are concatenated across trials, globally dereplicated, then either exact-matched (Global ESV, id=1.0) or clustered at 97% (Global OTU). Trial sequences are mapped to the global database and a `GlobalESV` or `GlobalOTU` column is appended to each trial's `global_results.csv`.
+**Global ESV / OTU:** Post-analysis workflows that consume `results.csv` from multiple completed trial directories. Denoised sequences are concatenated across trials, globally dereplicated, then either exact-matched (Global ESV, id=1.0) or clustered at 97% (Global OTU). Trial sequences are mapped to the global database and a `GlobalESV` or `GlobalOTU` column is appended to each trial's `global_results.csv`; the trial's own IDs (the first column) are labelled `TrialESV`.
 
 The older PNG images in `docs/images/` are retained as historical MetaWorks v1 figures unless they are removed separately.
 

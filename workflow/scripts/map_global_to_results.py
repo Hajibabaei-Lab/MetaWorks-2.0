@@ -13,7 +13,7 @@ def main(argv=None):
     parser.add_argument(
         "--column-name",
         default="GlobalESV",
-        help="Column name to search for and append (default: GlobalESV)",
+        help="Name of the appended global ID column (default: GlobalESV)",
     )
     args = parser.parse_args(argv)
 
@@ -45,12 +45,11 @@ def main(argv=None):
             if header is None:
                 return
 
-            col_name = args.column_name
-            for i, col in enumerate(header):
-                if col == col_name:
-                    header[i] = "TrialESV"
-                    break
-            header.append(col_name)
+            # The first column holds the trial's own ESV/OTU IDs (the ones looked up in
+            # the .uc file below); results.csv names it GlobalESV in ESV and OTU runs
+            # alike, so rename it by position, not by name (#35).
+            header[0] = "TrialESV"
+            header.append(args.column_name)
 
             writer = csv.writer(sys.stdout)
             writer.writerow(header)
