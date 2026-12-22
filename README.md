@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Hajibabaei-Lab/MetaWorks-2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/Hajibabaei-Lab/MetaWorks-2.0/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)](https://github.com/Hajibabaei-Lab/MetaWorks-2.0)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](https://github.com/Hajibabaei-Lab/MetaWorks-2.0)
 
 MetaWorks 2.0 is a modular, API-backed, web-operable metabarcoding platform for ESV and OTU workflows. It updates the original MetaWorks Snakemake pipeline for current research use by adding validated configuration profiles, reusable rule modules, a FastAPI control node, a Vue 3 web interface, and single-node container-oriented deployment.
 
