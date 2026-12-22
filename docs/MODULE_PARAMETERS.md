@@ -174,6 +174,7 @@ classification:
   sintax:
     db_fasta: null
     cutoff: null
+    randseed: 1
     threads: 4
 ```
 
@@ -227,6 +228,34 @@ Then run Snakemake with `--threads 2` or override via a Snakemake profile:
 set-threads:
   taxonomic_assignment: 2
 ```
+
+#### SINTAX random seed and threads
+
+SINTAX bootstraps random subsets of k-mers, so its calls and confidences depend on
+the random seed. vsearch only repeats a result for the same seed when it runs on
+one thread, so `classification.sintax.randseed` decides both:
+
+| `randseed` | Seed | Threads | Same input gives the same result? |
+|---|---|---|---|
+| `1` (default) or any other positive number | fixed | always 1 | yes |
+| `0` | random | the `taxonomic_assignment` thread count (see below) | no: calls can change between runs |
+
+`randseed: 0` is faster (on the full BOLD COI database, 269 ESVs took 109 s on 4
+threads vs 337 s on one), but its results can't be reproduced. A fixed seed
+reproduces results for the same input, settings, database and vsearch version.
+
+**Thread count with `randseed: 0`.** vsearch gets Snakemake's thread count for the
+`taxonomic_assignment` rule. The workflow profile that Snakemake always loads,
+`workflow/profiles/default/config.yaml`, sets it to `4` under `set-threads`, and
+this overrides `classification.sintax.threads`, so **changing
+`classification.sintax.threads` currently has no effect**. To use a different
+number, change `taxonomic_assignment` under `set-threads` in that profile, or pass
+`--set-threads taxonomic_assignment=N` when running Snakemake directly. The thread
+count is also capped at Snakemake's `--cores`. With a fixed seed, these settings
+are ignored and vsearch runs on one thread.
+
+The vsearch command line, with the seed and thread count used, is recorded in
+`logs/classification.log`.
 
 ### Pseudogene Filtering
 

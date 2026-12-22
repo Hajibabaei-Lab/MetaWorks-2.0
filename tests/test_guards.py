@@ -132,3 +132,16 @@ def test_hmmscan_without_orfs_fails(workdir):
     assert "no ORFs were found" in output, output[-3000:]
     assert not (results / "hmm.txt").exists()
 
+
+@pytest.mark.dryrun
+def test_invalid_sintax_seed_is_rejected(workdir):
+    """A seed that isn't a whole number >= 0 stops the run (#22)."""
+    config = render_config(
+        workdir, "coi", "esv",
+        {"modules": {"classification_engine": "sintax"},
+         "classification": {"engine": "sintax", "sintax": {"randseed": -1}}},
+    )
+    result = run_snakemake(workdir, config, extra=["--dry-run"])
+    assert result.returncode != 0, "randseed -1 was accepted"
+    assert "classification.sintax.randseed must be a whole number >= 0" in result.stdout + result.stderr
+

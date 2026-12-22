@@ -13,3 +13,4 @@ request and in `CHANGELOG.md` (**Results changes**), and add a line below.
 |---|---|---|
 | 2026-12-21 | Created from `main` at `42ae0a0` (v2.1.0 + #25). `coi_esv_hmm` still has the #28 bug; `coi_esv_sintax` (#22) and `coi_esv_csv` (#26) have no snapshot until their fixes. | `coi_esv`, `coi_esv_hmm`, `coi_otu` |
 | 2026-12-21 | #28: HMM pseudogene filtering builds all outputs from one passed-ORF set. 82 ESVs (the HMM-score outliers) leave `ESV.table` and `taxonomy.csv`; `results.csv` is unchanged. | `coi_esv_hmm` |
+| 2026-12-21 | #22: SINTAX uses a fixed seed (`randseed: 1`) on one thread, so its output can be snapshotted. | `coi_esv_sintax` (new) |

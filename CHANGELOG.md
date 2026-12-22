@@ -22,6 +22,15 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   whose HMM score failed the outlier test or that had no HMM hit, which
   `results.csv` removed. `results.csv` is unchanged. **Analyses of `ESV.table` or
   `taxonomy.csv` from HMM-filtered v2.0.0–v2.1.0 runs included those ESVs.**
+- SINTAX classification now gives the same result every time for the same input
+  and settings (#22). vsearch was run without a random seed, so SINTAX's bootstrap
+  confidences, and sometimes the genus or species call, **changed between identical
+  runs** (two identical runs on the bundled test data against a BOLD COI SINTAX
+  database gave different calls at the cutoff for 15 of 269 ESVs). SINTAX now uses
+  `classification.sintax.randseed` (default `1`) and runs on one thread, because
+  vsearch only repeats a seeded result single-threaded. This makes SINTAX about 3×
+  slower than with 4 threads. **SINTAX results differ from v2.0.0–v2.1.0 runs**,
+  which can't be reproduced exactly. RDP runs are not affected.
 
 ### Fixed
 
@@ -39,6 +48,13 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
 
 - `logs/pseudogene/select_hmm_orfs.log` records the HMM score bounds and how many
   ESVs passed (#28).
+- `classification.sintax.randseed` (default `1`). With `0`, SINTAX uses a random
+  seed and several threads, as before: faster, but not reproducible (#22). The
+  thread count then comes from `set-threads: taxonomic_assignment` in
+  `workflow/profiles/default/config.yaml` (4); `classification.sintax.threads` has
+  no effect, as in earlier versions. The vsearch command line, with the seed and
+  thread count, is written to `logs/classification.log`. See "SINTAX random seed
+  and threads" in `docs/MODULE_PARAMETERS.md`.
 - `sample_name_map.tsv` in the output folder lists each sample's original name
   and the label used in the ESV/OTU table columns (#25).
 

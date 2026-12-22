@@ -93,8 +93,6 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
 
 # (config, check) -> reason. Remove the entry in the pull request that fixes the bug.
 KNOWN_FAILURES: Dict[Tuple[str, str], str] = {
-    ("coi_esv_sintax", "reproducible"): "#22: SINTAX runs without a fixed seed",
-    ("coi_esv_sintax", "unchanged"): "#22: SINTAX output changes on every run, so no snapshot",
     ("coi_esv_csv", "reproducible"): "#26: CSV adapter mode can't finish",
     ("coi_esv_csv", "correct"): "#26: CSV adapter mode can't finish",
     ("coi_esv_csv", "unchanged"): "#26: CSV adapter mode can't finish",
