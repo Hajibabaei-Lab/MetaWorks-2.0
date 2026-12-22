@@ -38,6 +38,12 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   If no ORFs are found, or `hmmscan` reports no hits, the run stops with a message
   naming the settings to check, instead of failing inside `hmmscan` or
   `numpy.percentile`.
+- `trimming.adapter_source: csv` works (#26). The adapter file built from the CSV
+  was written to the working directory, so cutadapt's adapter file in the output
+  folder was empty; and the per-sample adapter step wrote its sample list as a
+  literal `%s`, so it failed with `MissingOutputException`. CSV-mode runs could
+  not finish in v2.0.0–v2.1.0, so no results are affected. The run now also stops
+  with a clear message if the CSV is empty or is missing a column or a value.
 - Sample names are written into read labels with every character other than
   letters, digits and `_` replaced by `_`, and the amplicon name from the adapter
   file is cleaned the same way (#25). A run now stops before starting, with a

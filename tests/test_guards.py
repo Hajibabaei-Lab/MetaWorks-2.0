@@ -145,3 +145,17 @@ def test_invalid_sintax_seed_is_rejected(workdir):
     assert result.returncode != 0, "randseed -1 was accepted"
     assert "classification.sintax.randseed must be a whole number >= 0" in result.stdout + result.stderr
 
+
+def test_unusable_adapter_csv_fails(tmp_path):
+    """An adapter CSV without a needed column stops the run instead of trimming with no adapters (#26)."""
+    csv_file = tmp_path / "adapters.csv"
+    csv_file.write_text("SampleID,Forward,Reverse\nS1,ACGT,ACGT\n")
+    out = tmp_path / "adapters.fasta"
+    result = subprocess.run(
+        [sys.executable, "workflow/scripts/formatAdapters_anchored.py", str(csv_file), "-o", str(out)],
+        capture_output=True, text=True, cwd=REPO_ROOT,
+    )
+    assert result.returncode != 0
+    assert "missing column(s) Amplicon" in result.stderr
+    assert not out.exists()
+

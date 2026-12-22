@@ -10,7 +10,8 @@ It is bundled with the repository and with the backend container image
 |---|---|
 | `COI-1-2-BR5-F230R_S14_L001_R1_001.fastq.gz` | Illumina MiSeq forward reads (168,962 reads) |
 | `COI-1-2-BR5-F230R_S14_L001_R2_001.fastq.gz` | Illumina MiSeq reverse reads |
-| `SampleIndexSheet.csv` | Example sample sheet for CSV adapter mode |
+| `SampleIndexSheet.csv` | Sample sheet for CSV adapter mode: two tagged specimens, BR5 and F230R (see below) |
+| `make_tagged_reads.py` | Makes the tagged reads that go with `SampleIndexSheet.csv` |
 | `user_config.yaml` | Self-contained smoke-test configuration |
 | `sintax_test_db.fasta` | Synthetic SINTAX database for the SINTAX end-to-end test (see below) |
 | `make_sintax_test_db.py` | Script that made `sintax_test_db.fasta` |
@@ -58,3 +59,20 @@ outputs are in `tests/expected/<configuration>/`.
 end-to-end test, made with `make_sintax_test_db.py` from the ESVs of a COI run
 of these reads. Its taxonomy is made up and built to make SINTAX's bootstrap
 uncertain, so that a run without a fixed seed gives different results (#22).
+
+## CSV adapter mode (individually indexed specimens)
+
+CSV adapter mode (`trimming.adapter_source: csv`) is for individually indexed
+specimens: each specimen is amplified with primers that carry a short tag on their
+5' end, the PCR products are pooled into one library, and the tags say which
+specimen each read came from. `SampleIndexSheet.csv` lists each specimen's tagged
+forward and reverse primers, one row per specimen and amplicon.
+
+The bundled reads come from a bulk sample and have no tags. For the CSV
+end-to-end test, `make_tagged_reads.py` makes a pool from the first 100 read
+pairs: each pair is written twice, once with specimen A's tags and once with
+specimen B's. Both specimens therefore have the same reads, and a correct run
+gives them identical columns in the ESV table. The tags and primers in the
+script and in `SampleIndexSheet.csv` must match; rewrite the sheet with
+`python tests/testing_data/make_tagged_reads.py --sheet > tests/testing_data/SampleIndexSheet.csv`.
+

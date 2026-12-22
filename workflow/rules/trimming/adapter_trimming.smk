@@ -90,7 +90,7 @@ if READ_MODE == "paired":
             shell:
                 """
                 set -euo pipefail
-                python3 workflow/scripts/formatAdapters_anchored.py {input} > {output} 2> {log}
+                python3 workflow/scripts/formatAdapters_anchored.py {input:q} --output {output:q} 2> >(tee "{log}" >&2)
                 """
 
         rule generate_per_sample_adapters:
@@ -103,12 +103,12 @@ if READ_MODE == "paired":
             params:
                 samples_file = config["pipeline"]["output_dir"] + "/unique_samples.txt",
                 output_dir = config["pipeline"]["output_dir"],
-                samples = " ".join(SAMPLES_UNIQUE)
+                samples = SAMPLES_UNIQUE
             shell:
                 """
                 set -euo pipefail
-                printf '%%s\\n' {params.samples} > {params.samples_file}
-                python3 workflow/scripts/formatAdapters_anchored_filename.py {input} {params.samples_file} --output-dir {params.output_dir} 2> {log}
+                printf '%s\\n' {params.samples:q} > {params.samples_file:q}
+                python3 workflow/scripts/formatAdapters_anchored_filename.py {input:q} {params.samples_file:q} --output-dir {params.output_dir:q} 2> >(tee "{log}" >&2)
                 """
 
         rule trim_per_sample_adapters:

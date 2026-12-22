@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 
 from Bio import SeqIO
 
@@ -17,12 +18,19 @@ def main(argv=None):
 
     with open(args.samples_file) as f:
         samples = [line.strip() for line in f if line.strip()]
+    if not samples:
+        sys.exit(f"No sample names in {args.samples_file}")
+
+    adapters = list(SeqIO.parse(args.adapters_file, "fasta"))
+    if not adapters:
+        sys.exit(f"No adapters in {args.adapters_file}")
 
     for sample in samples:
         filename = os.path.join(args.output_dir, f"{sample}_adapters.fasta")
         record_list = []
-        for record in SeqIO.parse(args.adapters_file, "fasta"):
-            record.id = sample + "_" + record.id
+        for adapter in adapters:
+            record = adapter[:]
+            record.id = sample + "_" + adapter.id
             record.description = ""
             record_list.append(record)
         SeqIO.write(record_list, filename, "fasta")

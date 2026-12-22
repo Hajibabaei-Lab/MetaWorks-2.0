@@ -100,6 +100,16 @@ trimming:
 
 For read-pairing parameters (quality score, overlap, mismatch, match), configure under `preprocessing:` — see below.
 
+**Adapters from a CSV** (`adapter_source: "csv"`, paired reads only). `adapter_csv`
+is a CSV with the columns `SampleID`, `Amplicon`, `Forward` and `Reverse` (as in
+`tests/testing_data/SampleIndexSheet.csv`). Each row becomes an anchored linked
+adapter `^Forward...reverse-complement(Reverse)$` named `{SampleID}_{Amplicon}`,
+with inosine (`I`) replaced by `N`. Every sample's reads are trimmed with all rows,
+so dual-indexed samples are separated by the row that matches. The run stops with
+an error if the CSV is empty, has no rows, or is missing a column or a value. The
+adapter files are written to the output folder (`adapters.fasta` and
+`{sample}_adapters.fasta`).
+
 ### Preprocessing (read-pairing)
 
 ```yaml
