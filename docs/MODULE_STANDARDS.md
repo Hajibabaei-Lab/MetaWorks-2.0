@@ -76,7 +76,7 @@ Key scripts by function:
 | `marker_defs.py` | Single source of truth for marker definitions |
 | `formatAdapters_anchored.py` | Format adapter sequences for Cutadapt |
 | `formatAdapters_anchored_filename.py` | Format per-sample adapters from CSV |
-| `filter_rdp.py` | Filter RDP classification results |
+| `select_hmm_orfs.py` | Keep ORFs whose HMM score passes the IQR outlier test |
 | `filter_rdp_taxonomy.py` | Filter taxonomy by confidence |
 | `parallel_rdp.py` | Parallel RDP classifier — splits FASTA into chunks, dispatches concurrent JVMs, concatenates results |
 | `add_abundance_to_rdp_out.py` | Merge abundance data with RDP output |

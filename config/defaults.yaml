@@ -92,6 +92,7 @@ classification:
   sintax:
     db_fasta: null
     cutoff: null
+    randseed: 1
     threads: 4
 
 # ============================================================================

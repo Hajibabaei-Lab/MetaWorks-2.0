@@ -16,9 +16,34 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   only by `-` versus `_` (e.g. `Site1-A` and `Site1_A`), which were also summed.
   Other runs whose sample names only use letters, digits, `_` and `-` are not
   affected; their results are unchanged.
+- With HMM pseudogene filtering (`pseudogene_filtering.method: hmm`, the default
+  for COI), `ESV.table` and `taxonomy.csv` now contain the same ESVs as
+  `results.csv` (#28). They used to keep every ESV with an ORF, including ESVs
+  whose HMM score failed the outlier test or that had no HMM hit, which
+  `results.csv` removed. `results.csv` is unchanged. **Analyses of `ESV.table` or
+  `taxonomy.csv` from HMM-filtered v2.0.0–v2.1.0 runs included those ESVs.**
+- SINTAX classification now gives the same result every time for the same input
+  and settings (#22). vsearch was run without a random seed, so SINTAX's bootstrap
+  confidences, and sometimes the genus or species call, **changed between identical
+  runs** (two identical runs on the bundled test data against a BOLD COI SINTAX
+  database gave different calls at the cutoff for 15 of 269 ESVs). SINTAX now uses
+  `classification.sintax.randseed` (default `1`) and runs on one thread, because
+  vsearch only repeats a seeded result single-threaded. This makes SINTAX about 3×
+  slower than with 4 threads. **SINTAX results differ from v2.0.0–v2.1.0 runs**,
+  which can't be reproduced exactly. RDP runs are not affected.
 
 ### Fixed
 
+- HMM pseudogene filtering no longer crashes when there is nothing to score (#28).
+  If no ORFs are found, or `hmmscan` reports no hits, the run stops with a message
+  naming the settings to check, instead of failing inside `hmmscan` or
+  `numpy.percentile`.
+- `trimming.adapter_source: csv` works (#26). The adapter file built from the CSV
+  was written to the working directory, so cutadapt's adapter file in the output
+  folder was empty; and the per-sample adapter step wrote its sample list as a
+  literal `%s`, so it failed with `MissingOutputException`. CSV-mode runs could
+  not finish in v2.0.0–v2.1.0, so no results are affected. The run now also stops
+  with a clear message if the CSV is empty or is missing a column or a value.
 - Sample names are written into read labels with every character other than
   letters, digits and `_` replaced by `_`, and the amplicon name from the adapter
   file is cleaned the same way (#25). A run now stops before starting, with a
@@ -27,8 +52,32 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
 
 ### Added
 
+- `logs/pseudogene/select_hmm_orfs.log` records the HMM score bounds and how many
+  ESVs passed (#28).
+- `classification.sintax.randseed` (default `1`). With `0`, SINTAX uses a random
+  seed and several threads, as before: faster, but not reproducible (#22). The
+  thread count then comes from `set-threads: taxonomic_assignment` in
+  `workflow/profiles/default/config.yaml` (4); `classification.sintax.threads` has
+  no effect, as in earlier versions. The vsearch command line, with the seed and
+  thread count, is written to `logs/classification.log`. See "SINTAX random seed
+  and threads" in `docs/MODULE_PARAMETERS.md`.
 - `sample_name_map.tsv` in the output folder lists each sample's original name
   and the label used in the ESV/OTU table columns (#25).
+
+### Changed
+
+- `workflow/scripts/filter_rdp.py` is replaced by `select_hmm_orfs.py`, which
+  writes the HMM-passed ORFs (`orfs.fasta.nt.hmm_passed`) used for all three
+  outputs (#28).
+
+### Known Issues
+
+- #31: the HMM outlier test pools all amplicons of a run. ORF bit scores grow
+  with length, so in multi-amplicon COI runs (e.g. BR5 + F230R) most ESVs of the
+  longer amplicon are removed from `results.csv` (and, since #28, from
+  `ESV.table` and `taxonomy.csv`). MetaWorks v1.13 behaves the same. To be fixed
+  before this release; until then, run each amplicon separately when using HMM
+  filtering.
 
 ## v2.1.0
 

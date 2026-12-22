@@ -100,6 +100,16 @@ trimming:
 
 For read-pairing parameters (quality score, overlap, mismatch, match), configure under `preprocessing:` — see below.
 
+**Adapters from a CSV** (`adapter_source: "csv"`, paired reads only). `adapter_csv`
+is a CSV with the columns `SampleID`, `Amplicon`, `Forward` and `Reverse` (as in
+`tests/testing_data/SampleIndexSheet.csv`). Each row becomes an anchored linked
+adapter `^Forward...reverse-complement(Reverse)$` named `{SampleID}_{Amplicon}`,
+with inosine (`I`) replaced by `N`. Every sample's reads are trimmed with all rows,
+so dual-indexed samples are separated by the row that matches. The run stops with
+an error if the CSV is empty, has no rows, or is missing a column or a value. The
+adapter files are written to the output folder (`adapters.fasta` and
+`{sample}_adapters.fasta`).
+
 ### Preprocessing (read-pairing)
 
 ```yaml
@@ -174,6 +184,7 @@ classification:
   sintax:
     db_fasta: null
     cutoff: null
+    randseed: 1
     threads: 4
 ```
 
@@ -228,6 +239,34 @@ set-threads:
   taxonomic_assignment: 2
 ```
 
+#### SINTAX random seed and threads
+
+SINTAX bootstraps random subsets of k-mers, so its calls and confidences depend on
+the random seed. vsearch only repeats a result for the same seed when it runs on
+one thread, so `classification.sintax.randseed` decides both:
+
+| `randseed` | Seed | Threads | Same input gives the same result? |
+|---|---|---|---|
+| `1` (default) or any other positive number | fixed | always 1 | yes |
+| `0` | random | the `taxonomic_assignment` thread count (see below) | no: calls can change between runs |
+
+`randseed: 0` is faster (on the full BOLD COI database, 269 ESVs took 109 s on 4
+threads vs 337 s on one), but its results can't be reproduced. A fixed seed
+reproduces results for the same input, settings, database and vsearch version.
+
+**Thread count with `randseed: 0`.** vsearch gets Snakemake's thread count for the
+`taxonomic_assignment` rule. The workflow profile that Snakemake always loads,
+`workflow/profiles/default/config.yaml`, sets it to `4` under `set-threads`, and
+this overrides `classification.sintax.threads`, so **changing
+`classification.sintax.threads` currently has no effect**. To use a different
+number, change `taxonomic_assignment` under `set-threads` in that profile, or pass
+`--set-threads taxonomic_assignment=N` when running Snakemake directly. The thread
+count is also capped at Snakemake's `--cores`. With a fixed seed, these settings
+are ignored and vsearch runs on one thread.
+
+The vsearch command line, with the seed and thread count used, is recorded in
+`logs/classification.log`.
+
 ### Pseudogene Filtering
 
 ```yaml
@@ -244,12 +283,24 @@ pseudogene_filtering:
   strand: "plus"
 ```
 
-Pseudogene filtering always runs after classification. When `modules.pseudogene_filtering: false`, it passes data through unchanged. When enabled, it applies HMM or ORF filtering to remove putative pseudogenes. Available for all protein-coding markers (COI, 12S, rbcL, etc.).
+Pseudogene filtering always runs after classification. When `modules.pseudogene_filtering: false`, it passes data through unchanged. When enabled, it applies HMM or ORF filtering to remove putative pseudogenes. Available only for the protein-coding markers COI and rbcL (see above).
 
 | Method | Description | Best For |
 |--------|-------------|-----------|
 | `hmm` | HMM profile scoring | COI arthropoda, well-curated HMMs |
 | `orf` | ORF length filtering | Any protein-coding gene |
+
+**HMM method.** Sequences that pass the taxon filter (`taxon1`/`taxon2`) are
+translated, the longest ORF per ESV is scored against `hmm_profile` with
+`hmmscan`, and an ESV is kept if its full-sequence bit score lies within
+`[Q1 − 1.5·IQR, Q3 + 1.5·IQR]` of all scores (quartiles from
+`numpy.percentile`). The test is two-sided, as in MetaWorks v1.13, so unusually
+high scores are removed as well as low ones. ESVs without an HMM hit are
+removed. `results.csv`, `taxonomy.csv` and `ESV.table` all contain the same ESVs;
+`logs/pseudogene/select_hmm_orfs.log` records the bounds and counts. The run
+stops with an error if no ORFs are found or `hmmscan` reports no hits.
+Currently the test pools all amplicons of a run, which removes most of a longer
+amplicon in multi-amplicon runs (#31).
 
 | Genetic Code | Use For |
 |-------------|---------|
