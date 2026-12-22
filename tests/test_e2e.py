@@ -97,6 +97,9 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
             "trimming": {"adapter_source": "csv", "adapter_csv": str(TEST_DATA / "SampleIndexSheet.csv")},
             # About 50 reads per specimen: keep ESVs seen at least twice, not 8 times.
             "denoising": {"min_cluster_size": 2},
+            # The only configuration with 1- and 2-read entries: results.csv must keep
+            # the 2-read ones and leave out the 1-read ones (#24).
+            "output": {"min_abundance": 2},
         },
     ),
 }
