@@ -24,7 +24,9 @@ from __future__ import annotations
 
 import copy
 import csv
+import gzip
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -76,7 +78,11 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
     "coi_esv": (("Site1.A", "Site1.B"), {}),
     "coi_esv_hmm": (
         (TEST_SAMPLE,),
-        {"modules": {"pseudogene_filtering": True}, "pseudogene_filtering": HMM_FILTERING},
+        {
+            "modules": {"pseudogene_filtering": True},
+            "pseudogene_filtering": HMM_FILTERING,
+            "output": {"include_intermediate": True},
+        },
     ),
     "coi_otu": ((TEST_SAMPLE,), {"modules": {"clustering": True}}),
     "coi_esv_sintax": (
@@ -231,6 +237,13 @@ def read_fasta(path: Path) -> Dict[str, str]:
     return seqs
 
 
+def reported(log: Path, label: str) -> int:
+    """The number that follows a label in a tool's report, e.g. 'Pairs Merged:\t143202'."""
+    match = re.search(re.escape(label) + r"\s*([\d,]+)", log.read_text())
+    assert match, f"{log.name} has no '{label}' line"
+    return int(match.group(1).replace(",", ""))
+
+
 def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, ...]) -> None:
     table = read_table(results / table_name(config))
     assert table, "the table is empty"
@@ -270,6 +283,29 @@ def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, 
     missing = sorted(expected - seen)
     assert not missing, f"{len(missing)} table entries with >= {min_abundance} reads missing from results.csv, e.g. {missing[:3]}"
     assert seen <= expected, "results.csv has entries with fewer reads than the minimum"
+
+    # With include_intermediate, a filtered run also keeps the unfiltered outputs (#41):
+    # every denoised ESV, of which the filtered ones are a part with the same counts.
+    if config["output"].get("include_intermediate"):
+        unfiltered = read_table(results / table_name(config).replace(".table", ".unfiltered.table"))
+        assert set(unfiltered) == set(sequences), "the unfiltered table doesn't hold every ESV"
+        assert len(table) < len(unfiltered), "the filter removed nothing, so this checks nothing"
+        assert all(unfiltered[esv] == counts for esv, counts in table.items())
+        with (results / "taxonomy.csv").open() as handle, (results / "taxonomy.unfiltered.csv").open() as full:
+            taxonomy, all_taxonomy = ([row for row in csv.reader(f) if row] for f in (handle, full))
+        assert sorted(row[0] for row in all_taxonomy[1:]) == sorted(unfiltered)
+        assert taxonomy[0] == all_taxonomy[0]
+        assert all(row in all_taxonomy for row in taxonomy[1:])
+
+    # Each trimming log holds cutadapt's report (#36): the reads it processed are the
+    # pairs SeqPrep merged, and the reads it wrote are the ones in the trimmed file.
+    for sample in samples:
+        merged = reported(results / "logs" / "pairing" / f"{sample}.log", "Pairs Merged:")
+        trimming_log = results / "logs" / "trimming" / f"{sample}.log"
+        with gzip.open(results / "trimmed" / f"{sample}.fasta.gz", "rt") as handle:
+            trimmed = sum(line.startswith(">") for line in handle)
+        assert reported(trimming_log, "Total reads processed:") == merged
+        assert reported(trimming_log, "Reads written (passing filters):") == trimmed
 
     # Samples that got the same reads must have the same counts.
     if len(samples) > 1:

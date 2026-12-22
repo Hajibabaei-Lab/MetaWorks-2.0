@@ -50,6 +50,10 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   `GlobalESV`, so the trial IDs were labelled as global IDs next to the new
   `GlobalOTU` column. Only the header changes; **scripts that read the global
   OTU output by column name need `TrialESV` instead of `GlobalESV`.**
+- Trimming logs (`logs/trimming/{sample}.log`) contain cutadapt's report: reads
+  processed, reads with adapters, reads written and per-adapter counts (#36). They
+  were empty, because cutadapt writes the report to stdout and only stderr was
+  logged. Results are unchanged.
 
 ### Added
 
@@ -61,6 +65,11 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   (on the bundled specimen-tag test run, 1 of 36 ESVs). Set `min_abundance: 1` to
   list every entry with reads. Documented in `docs/MODULE_PARAMETERS.md`. Results
   with the default are unchanged.
+- `output.include_intermediate: true` keeps the table and taxonomy from before
+  pseudogene or ITSx filtering: `ESV.unfiltered.table` (`OTU.unfiltered.table` in
+  OTU runs) and `taxonomy.unfiltered.csv` (#41). The setting existed but did
+  nothing, so seeing which ESVs a filter removed needed a second run. The default is
+  still `false`, and the filtered outputs are the same either way.
 
 ### Removed
 

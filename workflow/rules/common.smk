@@ -5,6 +5,7 @@
 from lib.config.module_registry import (  # noqa: E402,F401 (already on sys.path; re-exported for downstream .smk)
     clustering_enabled,
     is_module_enabled,
+    unfiltered_outputs,
 )
 
 

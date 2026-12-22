@@ -194,7 +194,8 @@ output:
   # ESV.table/OTU.table keep every count. 3 matches MetaWorks v1; 1 keeps all.
   min_abundance: 3
 
-  # Include intermediate files in output (true/false)
+  # Also keep the table and taxonomy from before pseudogene or ITSx filtering
+  # (ESV.unfiltered.table or OTU.unfiltered.table, and taxonomy.unfiltered.csv)
   include_intermediate: false
 
   # Compress output files (true/false)

@@ -3,6 +3,9 @@ PREPROCESSING_CONFIG = get_module_config(config, "preprocessing")
 READ_MODE = TRIMMING_CONFIG.get("read_mode", "paired")
 ADAPTER_SOURCE = TRIMMING_CONFIG.get("adapter_source", "file")
 
+# With --output set, cutadapt writes its report to stdout and errors to stderr, so
+# the trimming rules send both to the log (#36).
+
 if READ_MODE == "paired":
 
     rule pair_reads:
@@ -75,7 +78,7 @@ if READ_MODE == "paired":
                     --fasta \
                     --output {output} \
                     {input.paired} \
-                    2> >(tee "{log}" >&2)
+                    2>&1 | tee "{log}"
                 """
 
     elif ADAPTER_SOURCE == "csv":
@@ -145,7 +148,7 @@ if READ_MODE == "paired":
                     --fasta \
                     --output {output} \
                     {input.paired} \
-                    2> >(tee "{log}" >&2)
+                    2>&1 | tee "{log}"
                 """
 
 elif READ_MODE == "single":
@@ -199,7 +202,7 @@ elif READ_MODE == "single":
                     --fasta \
                     --output {output} \
                     {input} \
-                    2> >(tee "{log}" >&2)
+                    2>&1 | tee "{log}"
                 """
 
     else:
@@ -234,7 +237,7 @@ elif READ_MODE == "single":
                     --fasta \
                     --output {output} \
                     {input} \
-                    2> >(tee "{log}" >&2)
+                    2>&1 | tee "{log}"
                 """
 
 rule gzip_trimmed_fasta:
