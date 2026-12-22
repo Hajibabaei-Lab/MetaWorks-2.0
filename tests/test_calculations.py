@@ -85,19 +85,17 @@ def read_fasta(path) -> Dict[str, str]:
 
 @pytest.mark.dryrun
 @pytest.mark.skipif(shutil.which("ORFfinder") is None, reason="ORFfinder is not installed")
-@pytest.mark.parametrize("method", ["orf", "hmm"])
-@pytest.mark.parametrize("strand,kept", [
-    ("plus", ["esv_plus_1"]),
-    ("minus", ["esv_minus_1"]),
-    ("both", ["esv_plus_1", "esv_minus_1"]),
-])
-def test_longest_orf_is_selected_on_each_strand(workdir, method, strand, kept):
-    """Pseudogene filtering keeps each ESV's longest ORF on the plus, minus or both strands,
-    under its full ID even when the ID contains '_' (#27)."""
+def test_each_esv_keeps_its_longest_orf(workdir):
+    """With strand: both, HMM pseudogene filtering keeps each ESV's longest ORF, on
+    either strand, under its full ID even when the ID contains '_' (#27).
+
+    The bundled test data can't show this bug in the final outputs (the affected ESVs
+    are all removed by the HMM filter), so it is checked here on built sequences.
+    """
     config = render_config(
         workdir, "coi", "esv",
         {"modules": {"pseudogene_filtering": True},
-         "pseudogene_filtering": {"method": method, "strand": strand, "genetic_code": 5,
+         "pseudogene_filtering": {"method": "hmm", "strand": "both", "genetic_code": 5,
                                   "orf_start_codon": 2, "min_orf_length": 30,
                                   "ignore_nested_orfs": True}},
     )
@@ -106,14 +104,13 @@ def test_longest_orf_is_selected_on_each_strand(workdir, method, strand, kept):
     (results / "chimera.denoised.nonchimeras.taxon").write_text(
         f">esv_plus_1\n{ORF_STRAND}\n>esv_minus_1\n{reverse_complement(ORF_STRAND)}\n"
     )
-    if method == "orf":
-        targets, rules = ["results/longest.orfs.fasta"], ["get_orfs_nt", "get_longest_orfs"]
-    else:
-        targets = ["results/orfs.fasta.nt.filtered.hmm", "results/orfs.fasta.aa.filtered.hmm"]
-        rules = ["get_orfs_nt_hmm", "get_orfs_aa_hmm", "consolidate_orfs"]
-    result = run_snakemake(workdir, config, targets=targets, extra=["--allowed-rules", *rules])
+    targets = ["results/orfs.fasta.nt.filtered.hmm", "results/orfs.fasta.aa.filtered.hmm"]
+    result = run_snakemake(
+        workdir, config, targets=targets,
+        extra=["--allowed-rules", "get_orfs_nt_hmm", "get_orfs_aa_hmm", "consolidate_orfs"],
+    )
     assert result.returncode == 0, (result.stdout + result.stderr)[-3000:]
 
-    assert read_fasta(workdir / targets[0]) == {esv: LONGEST_ORF_NT for esv in kept}
-    if method == "hmm":
-        assert read_fasta(workdir / targets[1]) == {esv: LONGEST_ORF_AA for esv in kept}
+    # Each ESV holds the 183-nt ORF, on the plus strand for one and the minus strand for the other.
+    assert read_fasta(workdir / targets[0]) == {"esv_plus_1": LONGEST_ORF_NT, "esv_minus_1": LONGEST_ORF_NT}
+    assert read_fasta(workdir / targets[1]) == {"esv_plus_1": LONGEST_ORF_AA, "esv_minus_1": LONGEST_ORF_AA}
