@@ -50,6 +50,10 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   `GlobalESV`, so the trial IDs were labelled as global IDs next to the new
   `GlobalOTU` column. Only the header changes; **scripts that read the global
   OTU output by column name need `TrialESV` instead of `GlobalESV`.**
+- Trimming logs (`logs/trimming/{sample}.log`) contain cutadapt's report: reads
+  processed, reads with adapters, reads written and per-adapter counts (#36). They
+  were empty, because cutadapt writes the report to stdout and only stderr was
+  logged. Results are unchanged.
 
 ### Added
 

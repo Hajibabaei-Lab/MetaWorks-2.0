@@ -24,7 +24,9 @@ from __future__ import annotations
 
 import copy
 import csv
+import gzip
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -231,6 +233,13 @@ def read_fasta(path: Path) -> Dict[str, str]:
     return seqs
 
 
+def reported(log: Path, label: str) -> int:
+    """The number that follows a label in a tool's report, e.g. 'Pairs Merged:\t143202'."""
+    match = re.search(re.escape(label) + r"\s*([\d,]+)", log.read_text())
+    assert match, f"{log.name} has no '{label}' line"
+    return int(match.group(1).replace(",", ""))
+
+
 def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, ...]) -> None:
     table = read_table(results / table_name(config))
     assert table, "the table is empty"
@@ -270,6 +279,16 @@ def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, 
     missing = sorted(expected - seen)
     assert not missing, f"{len(missing)} table entries with >= {min_abundance} reads missing from results.csv, e.g. {missing[:3]}"
     assert seen <= expected, "results.csv has entries with fewer reads than the minimum"
+
+    # Each trimming log holds cutadapt's report (#36): the reads it processed are the
+    # pairs SeqPrep merged, and the reads it wrote are the ones in the trimmed file.
+    for sample in samples:
+        merged = reported(results / "logs" / "pairing" / f"{sample}.log", "Pairs Merged:")
+        trimming_log = results / "logs" / "trimming" / f"{sample}.log"
+        with gzip.open(results / "trimmed" / f"{sample}.fasta.gz", "rt") as handle:
+            trimmed = sum(line.startswith(">") for line in handle)
+        assert reported(trimming_log, "Total reads processed:") == merged
+        assert reported(trimming_log, "Reads written (passing filters):") == trimmed
 
     # Samples that got the same reads must have the same counts.
     if len(samples) > 1:
