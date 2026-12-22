@@ -6,6 +6,8 @@ Expected values are worked out by hand from the inputs.
 from __future__ import annotations
 
 import csv
+import shutil
+from typing import Dict
 
 import pytest
 
@@ -53,6 +55,69 @@ def test_hmm_scores_on_the_bounds_are_kept():
     scores = {"a": -6.0, "b": 0.0, "c": 0.0, "d": 4.0, "e": 4.0, "f": 10.0}
     assert iqr_bounds(list(scores.values())) == (-6.0, 10.0)
     assert passed_ids(scores) == set(scores)
+
+
+# ORF selection test input. In frame 0 the 12-nt unit reads CTA GTT AGC TAT (no stop in
+# genetic code 5); every other frame, on both strands, has a stop at least every 27 nt, so
+# no ORF reaches min_orf_length (30) there. The only ORFs are the stop-to-stop segments built
+# in: 99 nt (unit x 8 + TAA), then 183 nt (unit x 15 + TAA), then 24 nt (too short).
+# ORFfinder 0.4.3 reports exactly these two ORFs, on the strand that carries them.
+ORF_UNIT = "CTAGTTAGCTAT"
+ORF_STRAND = ORF_UNIT * 8 + "TAA" + ORF_UNIT * 15 + "TAA" + ORF_UNIT * 2
+LONGEST_ORF_NT = ORF_UNIT * 15 + "TAA"
+# ORFfinder writes the first codon of an ORF as M and drops the stop: M + (VSYL)... in code 5.
+LONGEST_ORF_AA = "M" + ("LVSY" * 15)[1:]
+
+
+def reverse_complement(seq: str) -> str:
+    return seq[::-1].translate(str.maketrans("ACGT", "TGCA"))
+
+
+def read_fasta(path) -> Dict[str, str]:
+    records: Dict[str, str] = {}
+    for line in path.read_text().splitlines():
+        if line.startswith(">"):
+            name = line[1:]
+            records[name] = ""
+        else:
+            records[name] += line.strip()
+    return records
+
+
+@pytest.mark.dryrun
+@pytest.mark.skipif(shutil.which("ORFfinder") is None, reason="ORFfinder is not installed")
+@pytest.mark.parametrize("method", ["orf", "hmm"])
+@pytest.mark.parametrize("strand,kept", [
+    ("plus", ["esv_plus_1"]),
+    ("minus", ["esv_minus_1"]),
+    ("both", ["esv_plus_1", "esv_minus_1"]),
+])
+def test_longest_orf_is_selected_on_each_strand(workdir, method, strand, kept):
+    """Pseudogene filtering keeps each ESV's longest ORF on the plus, minus or both strands,
+    under its full ID even when the ID contains '_' (#27)."""
+    config = render_config(
+        workdir, "coi", "esv",
+        {"modules": {"pseudogene_filtering": True},
+         "pseudogene_filtering": {"method": method, "strand": strand, "genetic_code": 5,
+                                  "orf_start_codon": 2, "min_orf_length": 30,
+                                  "ignore_nested_orfs": True}},
+    )
+    results = workdir / "results"
+    results.mkdir()
+    (results / "chimera.denoised.nonchimeras.taxon").write_text(
+        f">esv_plus_1\n{ORF_STRAND}\n>esv_minus_1\n{reverse_complement(ORF_STRAND)}\n"
+    )
+    if method == "orf":
+        targets, rules = ["results/longest.orfs.fasta"], ["get_orfs_nt", "get_longest_orfs"]
+    else:
+        targets = ["results/orfs.fasta.nt.filtered.hmm", "results/orfs.fasta.aa.filtered.hmm"]
+        rules = ["get_orfs_nt_hmm", "get_orfs_aa_hmm", "consolidate_orfs"]
+    result = run_snakemake(workdir, config, targets=targets, extra=["--allowed-rules", *rules])
+    assert result.returncode == 0, (result.stdout + result.stderr)[-3000:]
+
+    assert read_fasta(workdir / targets[0]) == {esv: LONGEST_ORF_NT for esv in kept}
+    if method == "hmm":
+        assert read_fasta(workdir / targets[1]) == {esv: LONGEST_ORF_AA for esv in kept}
 
 
 # ESV.table as vsearch writes it, and taxonomy_seq.tsv (ID, sequence, lineage) for results.csv.

@@ -18,9 +18,9 @@ def parse_nt_header(line):
             stop = int(orf_parts[3])
         except ValueError:
             return None
-        length_val = stop - start + 1
+        length_val = abs(stop - start) + 1  # minus-strand ORFs have start > stop (#27)
         orfaccession = orfbold + ":" + accession
-        subparts = orfaccession.split("_")
+        subparts = orfaccession.split("_", 1)  # IDs may contain "_" (#27)
         if len(subparts) < 2:
             return None
         orf = subparts[0]
@@ -34,8 +34,8 @@ def parse_nt_header(line):
             stop = int(orf_parts[2])
         except ValueError:
             return None
-        length_val = stop - start + 1
-        subparts = orfaccession.split("_")
+        length_val = abs(stop - start) + 1  # minus-strand ORFs have start > stop (#27)
+        subparts = orfaccession.split("_", 1)  # IDs may contain "_" (#27)
         if len(subparts) < 2:
             return None
         orf = subparts[0]
@@ -61,9 +61,9 @@ def parse_aa_header(line):
             stop = int(orf_parts[3])
         except ValueError:
             return None
-        length_val = stop - start + 1
+        length_val = abs(stop - start) + 1  # minus-strand ORFs have start > stop (#27)
         orfaccession = orfbold + ":" + accession
-        subparts = orfaccession.split("_")
+        subparts = orfaccession.split("_", 1)  # IDs may contain "_" (#27)
         if len(subparts) < 2:
             return None
         orf = subparts[0]
@@ -77,8 +77,8 @@ def parse_aa_header(line):
             stop = int(orf_parts[2])
         except ValueError:
             return None
-        length_val = stop - start + 1
-        subparts = orfaccession.split("_")
+        length_val = abs(stop - start) + 1  # minus-strand ORFs have start > stop (#27)
+        subparts = orfaccession.split("_", 1)  # IDs may contain "_" (#27)
         if len(subparts) < 2:
             return None
         orf = subparts[0]
@@ -163,6 +163,7 @@ def main(argv=None):
 
     with open(args.output_nt, "w") as out_nt, open(args.output_aa, "w") as out_aa:
         for otu in match:
+            # Ties: the sort is stable, so [-1] keeps the last ORF ORFfinder listed.
             orfs_sorted = sorted(match[otu], key=lambda x: match[otu][x])
             if not orfs_sorted:
                 continue
