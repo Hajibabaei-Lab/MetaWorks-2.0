@@ -259,13 +259,6 @@ MODULE_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "description": "RDP classifier memory allocation in GB.",
             },
             {
-                "parameter": "min_confidence",
-                "type": "float",
-                "min": 0.0,
-                "max": 1.0,
-                "description": "Minimum confidence threshold.",
-            },
-            {
                 "parameter": "threads",
                 "type": "integer",
                 "min": 1,

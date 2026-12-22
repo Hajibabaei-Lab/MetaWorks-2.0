@@ -49,6 +49,17 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
   list every entry with reads. Documented in `docs/MODULE_PARAMETERS.md`. Results
   with the default are unchanged.
 
+### Removed
+
+- `classification.min_confidence` and `classification.sintax.cutoff` (#23). They
+  were described as a confidence threshold but never changed results: no RDP rule
+  read `min_confidence`, and for SINTAX it only set vsearch's `--sintax_cutoff`,
+  which fills a column of SINTAX's raw output that MetaWorks doesn't read (columns
+  1–3, which MetaWorks uses, are identical at cutoffs 0.0 and 0.8 on the bundled
+  test data). `results.csv` and `taxonomy.csv` keep reporting every rank with its
+  confidence, as in v1; apply cutoffs to those columns. A config that still sets
+  either key runs as before and prints a warning. Results are unchanged.
+
 ## v2.2.0
 
 Results-correctness release. It fixes four problems that changed or blocked

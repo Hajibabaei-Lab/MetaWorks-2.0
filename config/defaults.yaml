@@ -83,7 +83,6 @@ clustering:
 # Classification Parameters
 # ============================================================================
 classification:
-  min_confidence: 0.8
   rdp:
     memory_gb: 20
     use_custom_classifier: true
@@ -91,7 +90,6 @@ classification:
     builtin_classifier: "fungallsu"
   sintax:
     db_fasta: null
-    cutoff: null
     randseed: 1
     threads: 4
 

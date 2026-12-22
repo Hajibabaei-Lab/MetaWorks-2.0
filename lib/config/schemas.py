@@ -176,7 +176,6 @@ class ITSxConfig(BaseModel):
 class ClassificationConfig(BaseModel):
     engine: str = Field(default="rdp", description="Classifier backend (one per run)")
     marker: str = Field(default="COI", description="Marker gene")
-    min_confidence: float = Field(default=0.8, ge=0.0, le=1.0)
 
     # Engine-specific configuration blocks (new format)
     rdp: Optional[Dict[str, Any]] = None

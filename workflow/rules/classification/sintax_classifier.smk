@@ -13,10 +13,6 @@ if not db_fasta:
         "modules.classification_engine is 'sintax' but classification.sintax.db_fasta is not set"
     )
 
-cutoff = SINTAX_CONFIG.get("cutoff")
-if cutoff is None:
-    cutoff = CLASSIFICATION_CONFIG.get("min_confidence", 0.8)
-
 # SINTAX bootstraps random k-mer subsets, so results depend on the random seed.
 # vsearch only repeats results for a fixed seed on one thread (#22), so a non-zero
 # seed runs vsearch single-threaded; randseed: 0 uses a random seed and the job's
@@ -43,7 +39,6 @@ rule taxonomic_assignment:
         config["pipeline"]["output_dir"] + "/logs/classification.log"
     params:
         db = db_fasta,
-        cutoff = cutoff,
         randseed = randseed,
         vsearch_threads = lambda wc, threads: 1 if randseed else threads,
         strand = strand,
@@ -55,7 +50,6 @@ rule taxonomic_assignment:
             --sintax {input} \
             --db {params.db} \
             --tabbedout {output.raw} \
-            --sintax_cutoff {params.cutoff} \
             --strand {params.strand} \
             --randseed {params.randseed} \
             --threads {params.vsearch_threads} \

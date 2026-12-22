@@ -307,7 +307,7 @@ config = ConfigManager.load(
     repo_root="/path/to/MetaWorks-2.0"
 )
 
-print(config.merged["classification"]["min_confidence"])
+print(config.merged["classification"]["engine"])
 
 # Export for workflow
 config_dict = config.export_for_workflow()

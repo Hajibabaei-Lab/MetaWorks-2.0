@@ -67,7 +67,6 @@ denoising:
 
 classification:
   marker: "COI"
-  min_confidence: 0.8
   rdp:
     memory_gb: 20
     use_custom_classifier: false

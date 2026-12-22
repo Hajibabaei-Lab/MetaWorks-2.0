@@ -101,8 +101,8 @@ classification:
   # Marker gene: COI, 16S, 18S, 12S, ITS, rbcL, etc.
   marker: "COI"
 
-  # Confidence score threshold (0-1)
-  min_confidence: 0.8
+  # results.csv reports every rank with its confidence (RDP bootstrap or SINTAX
+  # confidence); no cutoff is applied. Apply cutoffs to those columns downstream.
 
   # Engine-specific settings
   rdp:
@@ -127,9 +127,6 @@ classification:
   sintax:
     # Path to SINTAX-formatted reference FASTA
     db_fasta: null
-
-    # VSEARCH SINTAX cutoff (defaults to classification.min_confidence when null)
-    cutoff: null
 
     # Random seed for SINTAX's bootstrap. With a seed other than 0, SINTAX runs on
     # one thread so the same input always gives the same result; thread settings
