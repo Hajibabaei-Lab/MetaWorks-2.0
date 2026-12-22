@@ -77,7 +77,7 @@ Key scripts by function:
 | `formatAdapters_anchored.py` | Format adapter sequences for Cutadapt |
 | `formatAdapters_anchored_filename.py` | Format per-sample adapters from CSV |
 | `select_hmm_orfs.py` | Keep ORFs whose HMM score passes the IQR outlier test |
-| `filter_rdp_taxonomy.py` | Filter taxonomy by confidence |
+| `filter_rdp_taxonomy.py` | Keep taxonomy rows for the ESVs in a FASTA (ITSx output) and add column names |
 | `parallel_rdp.py` | Parallel RDP classifier — splits FASTA into chunks, dispatches concurrent JVMs, concatenates results |
 | `add_abundance_to_rdp_out.py` | Merge abundance data with RDP output |
 | `add_seqs_to_tax3.py` | Add sequences to taxonomy output |

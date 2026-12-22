@@ -85,7 +85,7 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
             "modules": {"classification_engine": "sintax"},
             "classification": {
                 "engine": "sintax",
-                "sintax": {"db_fasta": str(TEST_DATA / "sintax_test_db.fasta"), "cutoff": None},
+                "sintax": {"db_fasta": str(TEST_DATA / "sintax_test_db.fasta")},
             },
         },
     ),

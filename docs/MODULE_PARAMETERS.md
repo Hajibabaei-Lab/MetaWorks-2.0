@@ -175,7 +175,6 @@ modules:
   classification_engine: "rdp"
 
 classification:
-  min_confidence: 0.8
   rdp:
     memory_gb: 20
     use_custom_classifier: true
@@ -183,10 +182,17 @@ classification:
     builtin_classifier: "fungallsu"
   sintax:
     db_fasta: null
-    cutoff: null
     randseed: 1
     threads: 4
 ```
+
+**Confidence values.** `results.csv` and `taxonomy.csv` report every rank with its
+confidence: the RDP bootstrap value or the SINTAX confidence. MetaWorks applies no
+cutoff, as in v1; apply cutoffs to those columns downstream (for COI, see the
+recommended cutoffs for your classifier and query length).
+`classification.min_confidence` and `classification.sintax.cutoff` were removed
+(#23): neither ever changed the results. A config that still sets them runs, with a
+warning.
 
 Note the correct nested paths: `classification.rdp.use_custom_classifier` (not `classification.use_custom_classifier`).
 
@@ -370,7 +376,6 @@ denoising:
 
 classification:
   marker: "COI"
-  min_confidence: 0.8
   rdp:
     use_custom_classifier: true
     classifier_path: "runtime/classifiers/COI.properties"
