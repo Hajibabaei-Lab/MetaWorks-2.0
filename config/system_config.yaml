@@ -3,7 +3,7 @@
 # This file contains infrastructure and system-wide settings
 
 system:
-  version: "2.1.0"
+  version: "2.2.0"
   environment: "production"
   max_concurrent_jobs: 32
   default_timeout_minutes: 1440

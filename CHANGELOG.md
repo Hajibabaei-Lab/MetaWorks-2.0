@@ -3,7 +3,21 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
-## Unreleased
+## v2.2.0
+
+Results-correctness release. It fixes four problems that changed or blocked
+results (#25, #28, #22, #26), and rebuilds the test suite so that every release is checked for
+reproducible runs and consistent outputs.
+
+**Action needed:**
+
+- ESV and OTU runs from v2.0.0–v2.1.0 whose **sample names contain characters
+  other than letters, digits, `_` and `-`** (or differ only by `-` versus `_`)
+  had samples summed together and should be rerun (#25).
+- `ESV.table` and `taxonomy.csv` from **HMM pseudogene-filtered** v2.0.0–v2.1.0
+  runs include ESVs that `results.csv` removed (#28). Rerun, or filter them to the
+  ESVs in `results.csv`.
+- **SINTAX** results from v2.0.0–v2.1.0 can't be reproduced exactly (#22).
 
 ### Results changes
 
@@ -66,6 +80,12 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
 
 ### Changed
 
+- The test suite is rebuilt around reproducible runs and correct results (#37;
+  rules in `docs/TESTING.md`). Five end-to-end configurations (COI ESV, HMM
+  pseudogene filtering, OTU, SINTAX, CSV adapters with tagged specimens) each run
+  twice, at 2 and 4 cores, and are checked for byte-identical outputs, consistent
+  outputs, and unchanged snapshots. CI installs ORFfinder for them. The web UI/API
+  schema tests were removed (#33).
 - `workflow/scripts/filter_rdp.py` is replaced by `select_hmm_orfs.py`, which
   writes the HMM-passed ORFs (`orfs.fasta.nt.hmm_passed`) used for all three
   outputs (#28).
@@ -75,9 +95,16 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
 - #31: the HMM outlier test pools all amplicons of a run. ORF bit scores grow
   with length, so in multi-amplicon COI runs (e.g. BR5 + F230R) most ESVs of the
   longer amplicon are removed from `results.csv` (and, since #28, from
-  `ESV.table` and `taxonomy.csv`). MetaWorks v1.13 behaves the same. To be fixed
-  before this release; until then, run each amplicon separately when using HMM
+  `ESV.table` and `taxonomy.csv`). MetaWorks v1.13 behaves the same. Not fixed in
+  this release; until it is, run each amplicon separately when using HMM
   filtering.
+- #34: `load_config(profile="coi_vertebrate")` fails validation because the preset
+  sets `taxon2: null`. Runs through the web UI/API are not affected.
+- #35: the global OTU output labels the trial's OTU IDs `GlobalESV`.
+- #36: cutadapt's trimming report isn't written to `logs/trimming/{sample}.log`
+  (the logs are empty).
+- #41: `output.include_intermediate` has no effect, so the unfiltered ESV table
+  isn't kept when pseudogene filtering or ITSx is on.
 
 ## v2.1.0
 
