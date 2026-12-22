@@ -34,6 +34,17 @@ jobs:
           restore-keys: |
             conda-${{ runner.os }}-
 
+      # ORFfinder isn't on conda; install it as the Dockerfile does (ORF selection test, #27).
+      - name: Install ORFfinder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libuv1 libdw1
+          wget -q https://ftp.ncbi.nlm.nih.gov/genomes/TOOLS/ORFfinder/linux-i64/ORFfinder.gz
+          gunzip ORFfinder.gz
+          chmod +x ORFfinder
+          mv ORFfinder "$CONDA_PREFIX/bin/"
+          ORFfinder -version
+
       - name: Lint
         run: ruff check .
 

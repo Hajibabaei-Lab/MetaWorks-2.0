@@ -3,6 +3,41 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
+## Unreleased
+
+### Results changes
+
+- Pseudogene filtering now measures minus-strand ORFs correctly (#27). ORFfinder
+  reports them with start > stop, so their length came out negative. This
+  changed which ORF was scored by the HMM (`method: hmm`) and which ORF length
+  was tested for outliers (`method: orf`). The bug dates back to MetaWorks v1
+  (checked in v1.13, `parse_orfs3.plx` / `parse_orfs4.plx`, whose ORFfinder
+  `strand` setting had the same choices). The default `strand: plus` is not
+  affected.
+  - `strand: minus` kept each ESV's **shortest** ORF; it now keeps the longest.
+    **Runs from v1 and v2.0.0–v2.2.0 with `strand: minus` should be rerun.**
+  - `strand: both` kept a plus-strand ORF whenever ORFfinder reported one,
+    because any positive length beat the negative minus-strand lengths. Only
+    ESVs with no reported plus-strand ORF got a minus-strand ORF, and then the
+    shortest; those runs should be rerun. (With `ignore_nested_orfs: true`,
+    ORFfinder drops a plus-strand ORF that lies within a minus-strand ORF, so
+    this happens even when the ESV has a plus-strand ORF: 2 of 269 ESVs on
+    `tests/testing_data`.) It now keeps the longest ORF on either strand. On equal lengths the orf method keeps the
+    plus-strand ORF and the hmm method the minus-strand ORF (ORFfinder lists
+    plus-strand ORFs first; the methods keep the first and the last listed). On
+    `tests/testing_data` with `strand: both`, 17 of 269 ESVs now get a
+    minus-strand ORF (3 longer, 14 equal); the HMM-passed set (187 ESVs) and the
+    orf-method set (213 ESVs) are unchanged. For amplicons read in primer
+    orientation, a minus-strand ORF is not the gene's reading frame:
+    use `strand: plus`.
+- Sequence IDs containing `_` are no longer cut at the first `_` by pseudogene
+  filtering (#27), which could merge ORFs from different ESVs (e.g. `esv_1` and
+  `esv_2` both became `esv`). This also dates back to v1. ESV and OTU IDs that
+  MetaWorks writes (`Zotu1`, `Otu1`) contain no `_`, so standard runs are not
+  affected.
+- Checked on `tests/testing_data` (COI, HMM filtering, `strand: plus`): the selected
+  ORFs (269 ESVs), the HMM-passed set (187 ESVs) and all outputs are unchanged.
+
 ## v2.2.0
 
 Results-correctness release. It fixes four problems that changed or blocked
