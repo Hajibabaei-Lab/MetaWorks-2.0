@@ -78,7 +78,11 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
     "coi_esv": (("Site1.A", "Site1.B"), {}),
     "coi_esv_hmm": (
         (TEST_SAMPLE,),
-        {"modules": {"pseudogene_filtering": True}, "pseudogene_filtering": HMM_FILTERING},
+        {
+            "modules": {"pseudogene_filtering": True},
+            "pseudogene_filtering": HMM_FILTERING,
+            "output": {"include_intermediate": True},
+        },
     ),
     "coi_otu": ((TEST_SAMPLE,), {"modules": {"clustering": True}}),
     "coi_esv_sintax": (
@@ -279,6 +283,19 @@ def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, 
     missing = sorted(expected - seen)
     assert not missing, f"{len(missing)} table entries with >= {min_abundance} reads missing from results.csv, e.g. {missing[:3]}"
     assert seen <= expected, "results.csv has entries with fewer reads than the minimum"
+
+    # With include_intermediate, a filtered run also keeps the unfiltered outputs (#41):
+    # every denoised ESV, of which the filtered ones are a part with the same counts.
+    if config["output"].get("include_intermediate"):
+        unfiltered = read_table(results / table_name(config).replace(".table", ".unfiltered.table"))
+        assert set(unfiltered) == set(sequences), "the unfiltered table doesn't hold every ESV"
+        assert len(table) < len(unfiltered), "the filter removed nothing, so this checks nothing"
+        assert all(unfiltered[esv] == counts for esv, counts in table.items())
+        with (results / "taxonomy.csv").open() as handle, (results / "taxonomy.unfiltered.csv").open() as full:
+            taxonomy, all_taxonomy = ([row for row in csv.reader(f) if row] for f in (handle, full))
+        assert sorted(row[0] for row in all_taxonomy[1:]) == sorted(unfiltered)
+        assert taxonomy[0] == all_taxonomy[0]
+        assert all(row in all_taxonomy for row in taxonomy[1:])
 
     # Each trimming log holds cutadapt's report (#36): the reads it processed are the
     # pairs SeqPrep merged, and the reads it wrote are the ones in the trimmed file.

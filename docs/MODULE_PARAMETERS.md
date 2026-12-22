@@ -319,7 +319,7 @@ amplicon in multi-amplicon runs (#31).
 output:
   report_type: 1                 # 1=combined CSV, 2=separate files
   min_abundance: 3                # Reads needed for a sample x ESV entry in results.csv
-  include_intermediate: false     # Keep or delete intermediate files
+  include_intermediate: false     # Also keep the unfiltered table and taxonomy
   compress_output: true           # Gzip output files
   html_report: false              # Generate HTML report (not yet implemented)
 ```
@@ -337,6 +337,20 @@ reads in every sample doesn't appear in `results.csv` at all. `ESV.table`
 `results.csv` can list fewer ESVs and reads than the table. The default matches
 MetaWorks v1 (`add_abundance_to_rdp_out.plx`). Set `min_abundance: 1` to list every
 entry with reads.
+
+**`include_intermediate`** (default `false`). With pseudogene filtering or ITSx on,
+`ESV.table` and `taxonomy.csv` only hold the ESVs that passed the filter. Set
+`include_intermediate: true` to also keep the versions from before the filter:
+
+| File | Contents |
+|------|----------|
+| `ESV.unfiltered.table` (`OTU.unfiltered.table` in OTU runs) | Read counts of every ESV (OTU), whether or not it passed the filter |
+| `taxonomy.unfiltered.csv` | The taxonomy of every classified ESV (OTU). With ITSx, ESVs without an ITS region aren't classified, so they are only in the table |
+
+The filtered files are the same either way. Without pseudogene filtering or ITSx, the
+setting adds nothing, because `ESV.table`/`OTU.table` and `taxonomy.csv` are already
+unfiltered. Other intermediate files (trimmed reads before compression, per-sample
+tables) are still deleted; run Snakemake with `--notemp` to keep them.
 
 ---
 

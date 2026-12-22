@@ -575,6 +575,22 @@ def classification_stage_enabled(config: Dict[str, Any]) -> bool:
     return is_module_enabled(config, "denoising") and is_module_enabled(config, "classification")
 
 
+def unfiltered_outputs(config: Dict[str, Any]) -> list[str]:
+    """Pre-filter table and taxonomy to keep, or [] (output.include_intermediate, #41).
+
+    Only runs that filter ESVs/OTUs (pseudogene filtering or ITSx) have them; in any
+    other run the final table and taxonomy are already unfiltered.
+    """
+    output = config.get("output")
+    if not (isinstance(output, dict) and output.get("include_intermediate", False)):
+        return []
+    filters = ("pseudogene_filtering", "itsx_extraction")
+    if not classification_stage_enabled(config) or not any(is_module_enabled(config, f) for f in filters):
+        return []
+    table = "OTU" if clustering_enabled(config) else "ESV"
+    return [f"{table}.unfiltered.table", "taxonomy.unfiltered.csv"]
+
+
 def should_include_module(config: Dict[str, Any], module_name: str) -> bool:
     """Return whether a registry module should be included in the workflow."""
     canonical_name = normalize_module_name(module_name)
@@ -737,6 +753,8 @@ def resolve_terminal_targets(config: Dict[str, Any], samples: Iterable[str]) -> 
             if pattern in stats_skip:
                 continue
             targets.extend(_expand_terminal_output(output_dir, pattern, samples_list))
+
+    targets.extend(f"{output_dir}/{filename}" for filename in unfiltered_outputs(config))
 
     for module_name in included:
         entry = MODULE_REGISTRY[module_name]

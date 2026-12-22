@@ -22,6 +22,30 @@ if isinstance(MIN_ABUNDANCE, bool) or not isinstance(MIN_ABUNDANCE, int) or MIN_
 
 ITSX_PART = ITSX_CONFIG.get("its_part", "ITS2")
 
+# output.include_intermediate: keep the table and taxonomy from before pseudogene
+# or ITSx filtering, next to the filtered ones (#41).
+UNFILTERED_OUTPUTS = unfiltered_outputs(config)
+
+if UNFILTERED_OUTPUTS:
+
+    rule keep_unfiltered_table:
+        input: get_abundance_table(config)
+        output: config["pipeline"]["output_dir"] + "/" + UNFILTERED_OUTPUTS[0]
+        log: config["pipeline"]["output_dir"] + "/logs/results/keep_unfiltered_table.log"
+        shell:
+            "set -euo pipefail; cp \"{input}\" \"{output}\" 2> \"{log}\""
+
+    rule keep_unfiltered_taxonomy:
+        input:
+            rdp = config["pipeline"]["output_dir"] + "/rdp.out.tmp",
+            fas = get_sequences_input(config)
+        output: config["pipeline"]["output_dir"] + "/" + UNFILTERED_OUTPUTS[1]
+        params:
+            marker = CLASSIFICATION_CONFIG.get("marker", "COI")
+        log: config["pipeline"]["output_dir"] + "/logs/results/keep_unfiltered_taxonomy.log"
+        shell:
+            "set -euo pipefail; python3 workflow/scripts/filter_rdp_taxonomy.py \"{input.fas}\" \"{input.rdp}\" {params.marker} > \"{output}\" 2> \"{log}\""
+
 if pseudogene_enabled:
 
     # Strategy 1: Longest ORFs
