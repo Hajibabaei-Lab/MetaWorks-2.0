@@ -3,6 +3,27 @@
 This changelog starts with the v2.0.0 release. Earlier MetaWorks v1 releases were
 tracked through Git history, GitHub releases, and the original v1 Zenodo archive.
 
+## Unreleased
+
+### Results changes
+
+- Pseudogene filtering with `pseudogene_filtering.strand: minus` or `both` now keeps
+  each ESV's **longest** ORF on the minus strand (#27). ORFfinder reports minus-strand
+  ORFs with start > stop, so their length came out negative and the **shortest**
+  minus-strand ORF was kept. This changed which ORF was scored by the HMM (`method:
+  hmm`) and which ORF length was tested for outliers (`method: orf`). The bug
+  dates back to MetaWorks v1 (checked in v1.13, `parse_orfs3.plx` /
+  `parse_orfs4.plx`, whose ORFfinder `strand` setting had the same choices).
+  **Runs from v1 and v2.0.0–v2.2.0 with `strand: minus` or `both` should be
+  rerun.** The default `strand: plus` is not affected.
+- Sequence IDs containing `_` are no longer cut at the first `_` by pseudogene
+  filtering (#27), which could merge ORFs from different ESVs (e.g. `esv_1` and
+  `esv_2` both became `esv`). This also dates back to v1. ESV and OTU IDs that
+  MetaWorks writes (`Zotu1`, `Otu1`) contain no `_`, so standard runs are not
+  affected.
+- Checked on `tests/testing_data` (COI, HMM filtering, `strand: plus`): the selected
+  ORFs (269 ESVs), the HMM-passed set (187 ESVs) and all outputs are unchanged.
+
 ## v2.2.0
 
 Results-correctness release. It fixes four problems that changed or blocked

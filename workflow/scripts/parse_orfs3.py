@@ -36,9 +36,9 @@ def main(argv=None):
             except ValueError:
                 i += 1
                 continue
-            length_val = stop - start + 1
+            length_val = abs(stop - start) + 1  # minus-strand ORFs have start > stop (#27)
 
-            header_split = header_part.split("_")
+            header_split = header_part.split("_", 1)  # IDs may contain "_" (#27)
             if len(header_split) < 2:
                 i += 1
                 continue
@@ -67,6 +67,7 @@ def main(argv=None):
 
     for otu in nt_length:
         if nt_length[otu]:
+            # Ties: max() keeps the first ORF ORFfinder listed.
             longest_orf, longest_length = max(nt_length[otu].items(), key=lambda x: x[1])
             nt_length_longest[otu] = {longest_orf: longest_length}
             nt_seq_longest[otu] = {longest_orf: nt_seq[otu][longest_orf]}
