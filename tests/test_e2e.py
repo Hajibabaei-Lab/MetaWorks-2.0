@@ -41,7 +41,7 @@ import make_tagged_reads  # noqa: E402
 
 EXPECTED_ROOT = REPO_ROOT / "tests" / "expected"
 TEST_SAMPLE = "COI-1-2-BR5-F230R_S14"
-MIN_ABUNDANCE = 3  # add_abundance_to_rdp_out.py: results.csv keeps sample/ESV pairs with >= 3 reads (#24)
+DEFAULT_MIN_ABUNDANCE = 3  # output.min_abundance: results.csv keeps sample/ESV pairs with >= 3 reads (#24)
 CORES = (2, 4)
 
 pytestmark = [
@@ -97,6 +97,9 @@ CONFIGS: Dict[str, Tuple[Tuple[str, ...], Dict[str, Any]]] = {
             "trimming": {"adapter_source": "csv", "adapter_csv": str(TEST_DATA / "SampleIndexSheet.csv")},
             # About 50 reads per specimen: keep ESVs seen at least twice, not 8 times.
             "denoising": {"min_cluster_size": 2},
+            # The only configuration with 1- and 2-read entries: results.csv must keep
+            # the 2-read ones and leave out the 1-read ones (#24).
+            "output": {"min_abundance": 2},
         },
     ),
 }
@@ -249,7 +252,7 @@ def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, 
         taxonomy_ids = [row[0] for row in csv.reader(handle) if row][1:]
     assert sorted(taxonomy_ids) == sorted(table), "taxonomy.csv and the table have different IDs"
 
-    # results.csv has one row per ESV/OTU and column with at least MIN_ABUNDANCE reads,
+    # results.csv has one row per ESV/OTU and column with at least output.min_abundance reads,
     # with the table's count, and a sequence that is part of that ESV/OTU's sequence.
     sequences = read_fasta(results / ("centroids.fasta" if is_otu(config) else "cat.denoised.nonchimeras"))
     with (results / "results.csv").open() as handle:
@@ -262,9 +265,10 @@ def check_invariants(config: Dict[str, Any], results: Path, samples: Tuple[str, 
         assert esv in table and column in table[esv], f"results.csv row {esv}/{column} is not in the table"
         assert size == table[esv][column], f"{esv}/{column}: results.csv has {size} reads, table {table[esv][column]}"
         assert seq and seq in sequences[esv], f"{esv}: results.csv sequence is not part of its sequence"
-    expected = {(esv, c) for esv, counts in table.items() for c, n in counts.items() if n >= MIN_ABUNDANCE}
+    min_abundance = config.get("output", {}).get("min_abundance", DEFAULT_MIN_ABUNDANCE)
+    expected = {(esv, c) for esv, counts in table.items() for c, n in counts.items() if n >= min_abundance}
     missing = sorted(expected - seen)
-    assert not missing, f"{len(missing)} table entries with >= {MIN_ABUNDANCE} reads missing from results.csv, e.g. {missing[:3]}"
+    assert not missing, f"{len(missing)} table entries with >= {min_abundance} reads missing from results.csv, e.g. {missing[:3]}"
     assert seen <= expected, "results.csv has entries with fewer reads than the minimum"
 
     # Samples that got the same reads must have the same counts.

@@ -12,7 +12,8 @@ def main(argv=None):
     parser.add_argument("header", nargs="?", default=None,
                         help="Optional header to print as first line")
     parser.add_argument("min_abund", nargs="?", type=int, default=3,
-                        help="Minimum abundance threshold (default: 3)")
+                        help="Minimum reads for a sample x ESV/OTU entry to be written "
+                             "(output.min_abundance; default 3, as in MetaWorks v1)")
     args = parser.parse_args(argv)
 
     assignment = {}

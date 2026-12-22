@@ -15,3 +15,4 @@ request and in `CHANGELOG.md` (**Results changes**), and add a line below.
 | 2026-12-21 | #28: HMM pseudogene filtering builds all outputs from one passed-ORF set. 82 ESVs (the HMM-score outliers) leave `ESV.table` and `taxonomy.csv`; `results.csv` is unchanged. | `coi_esv_hmm` |
 | 2026-12-21 | #22: SINTAX uses a fixed seed (`randseed: 1`) on one thread, so its output can be snapshotted. | `coi_esv_sintax` (new) |
 | 2026-12-21 | #26: CSV adapter mode works, so it has a snapshot. Its reads are a generated pool of two tagged specimens (`tests/testing_data/make_tagged_reads.py`). | `coi_esv_csv` (new) |
+| 2026-12-22 | #24: `coi_esv_csv` sets `output.min_abundance: 2`, so `results.csv` gains the two 2-read entries (Zotu2 in each specimen); 1-read entries stay out. The pipeline default (3) is unchanged. | `coi_esv_csv` |

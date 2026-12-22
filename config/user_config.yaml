@@ -193,6 +193,10 @@ output:
   # Use combined for <100 samples, separate for 100+ samples
   report_type: 1
 
+  # results.csv only lists a sample x ESV/OTU entry with at least this many reads.
+  # ESV.table/OTU.table keep every count. 3 matches MetaWorks v1; 1 keeps all.
+  min_abundance: 3
+
   # Include intermediate files in output (true/false)
   include_intermediate: false
 

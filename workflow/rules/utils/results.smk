@@ -12,6 +12,14 @@ pseudogene_enabled = (
 
 itsx_active = is_module_enabled(config, "itsx_extraction")
 
+# results.csv keeps a sample x ESV/OTU entry only with at least this many reads
+# (ESV.table/OTU.table keep every count). Default 3, as in MetaWorks v1 (#24).
+MIN_ABUNDANCE = config.get("output", {}).get("min_abundance", 3)
+if isinstance(MIN_ABUNDANCE, bool) or not isinstance(MIN_ABUNDANCE, int) or MIN_ABUNDANCE < 1:
+    raise ValueError(
+        f"output.min_abundance must be a whole number >= 1, got {MIN_ABUNDANCE!r} (#24)"
+    )
+
 ITSX_PART = ITSX_CONFIG.get("its_part", "ITS2")
 
 if pseudogene_enabled:
@@ -24,10 +32,11 @@ if pseudogene_enabled:
                 rdp = config["pipeline"]["output_dir"] + "/taxonomy_ORF.tsv"
             output: config["pipeline"]["output_dir"] + "/results.csv"
             params:
-                header = header_value(config)
+                header = header_value(config),
+                min_abundance = MIN_ABUNDANCE
             log: config["pipeline"]["output_dir"] + "/logs/results/generate_results.log"
             shell:
-                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' > {output}"
+                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' {params.min_abundance} > {output}"
 
     # Strategy 2: HMM-based ORFs
     elif PSEUDOGENE_CONFIG.get("method", "hmm") == "hmm":
@@ -37,10 +46,11 @@ if pseudogene_enabled:
                 rdp = config["pipeline"]["output_dir"] + "/taxonomy_ORF.tsv"
             output: config["pipeline"]["output_dir"] + "/results.csv"
             params:
-                header = header_value(config)
+                header = header_value(config),
+                min_abundance = MIN_ABUNDANCE
             log: config["pipeline"]["output_dir"] + "/logs/results/generate_results.log"
             shell:
-                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' > {output}"
+                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' {params.min_abundance} > {output}"
 
     else:
         rule summarize_results_pseudogene:
@@ -95,11 +105,12 @@ elif itsx_active:
             output:
                 config["pipeline"]["output_dir"] + "/results.csv"
             params:
-                header = header_value(config)
+                header = header_value(config),
+                min_abundance = MIN_ABUNDANCE
             log:
                 config["pipeline"]["output_dir"] + "/logs/results/generate_results.log"
             shell:
-                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' > {output}"
+                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' {params.min_abundance} > {output}"
 
     else:
         rule summarize_results_itsx:
@@ -127,10 +138,11 @@ else:
                 rdp = config["pipeline"]["output_dir"] + "/taxonomy_seq.tsv"
             output: config["pipeline"]["output_dir"] + "/results.csv"
             params:
-                header = header_value(config)
+                header = header_value(config),
+                min_abundance = MIN_ABUNDANCE
             log: config["pipeline"]["output_dir"] + "/logs/results/generate_results.log"
             shell:
-                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' > {output}"
+                "set -euo pipefail; python3 workflow/scripts/add_abundance_to_rdp_out.py {input.table} {input.rdp} '{params.header}' {params.min_abundance} > {output}"
 
     else:
         rule summarize_results_basic:
