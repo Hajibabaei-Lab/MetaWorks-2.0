@@ -38,6 +38,14 @@ tracked through Git history, GitHub releases, and the original v1 Zenodo archive
 - Checked on `tests/testing_data` (COI, HMM filtering, `strand: plus`): the selected
   ORFs (269 ESVs), the HMM-passed set (187 ESVs) and all outputs are unchanged.
 
+### Fixed
+
+- The `coi_vertebrate` preset can be loaded with `load_config()` /
+  `ConfigManager.load()` (#34). It sets `pseudogene_filtering.taxon2: null` (no
+  second taxon filter), which the config schema rejected. `taxon2` now accepts
+  `null`. Pipeline runs with this preset already worked and their results are
+  unchanged.
+
 ### Added
 
 - `output.min_abundance` (default `3`) sets how many reads a sample × ESV/OTU

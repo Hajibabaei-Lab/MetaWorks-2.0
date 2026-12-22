@@ -13,9 +13,7 @@ from lib.config.config_manager import ConfigManager
 from lib.config.loader import ConfigError
 
 # preset -> reason. Remove the entry in the pull request that fixes the bug.
-KNOWN_INVALID_PRESETS = {
-    "coi_vertebrate": "#34: taxon2: null is rejected by the config schema, so load_config() fails",
-}
+KNOWN_INVALID_PRESETS: dict = {}
 PRESETS = [
     pytest.param(p, marks=[pytest.mark.xfail(reason=KNOWN_INVALID_PRESETS[p], strict=True)])
     if p in KNOWN_INVALID_PRESETS else p

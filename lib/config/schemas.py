@@ -213,7 +213,8 @@ class PseudogeneConfig(BaseModel):
         default=1, ge=1, le=2, description="Grep search type: 1=simple, 2=compound"
     )
     taxon1: str = Field(default="-e Arthropoda", description="First grep pattern")
-    taxon2: str = Field(default="", description="Second grep pattern (only for compound search)")
+    # null (as in the coi_vertebrate preset) or "" means no second filter (#34).
+    taxon2: Optional[str] = Field(default="", description="Second grep pattern (only for compound search)")
     hmm_profile: Optional[str] = Field(default="config/hmm/bold.hmm")
     genetic_code: int = Field(default=5, ge=1, le=33)
     orf_start_codon: int = Field(default=2, ge=0, le=2)
