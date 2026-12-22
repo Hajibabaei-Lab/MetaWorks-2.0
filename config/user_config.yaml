@@ -153,7 +153,7 @@ pseudogene_filtering:
   taxon1: "-e Arthropoda"
 
   # Second grep pattern for compound search (e.g., '-v Chordata' to exclude)
-  # Only used if grep_type=2
+  # Only used if grep_type=2; null or "" when not used
   taxon2: "-v Chordata"
 
   # Path to HMM profile (only if method="hmm")

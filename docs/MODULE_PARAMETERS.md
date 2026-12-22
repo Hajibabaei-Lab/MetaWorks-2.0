@@ -280,7 +280,7 @@ pseudogene_filtering:
   method: "hmm"                  # "hmm" or "orf"
   grep_type: 1                   # 1=simple, 2=compound
   taxon1: "-e Arthropoda"        # First grep pattern
-  taxon2: "-v Chordata"          # Second grep pattern (compound only)
+  taxon2: "-v Chordata"          # Second grep pattern (compound only; null if unused)
   hmm_profile: "config/hmm/bold.hmm"
   genetic_code: 5                # Genetic code (2 or 5 for COI)
   orf_start_codon: 2
